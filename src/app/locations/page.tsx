@@ -1,0 +1,161 @@
+"use client"
+
+import Link from "next/link"
+import { useMemo, useState } from "react"
+import { CalendarRange, FilePlus2, Plus, Search } from "lucide-react"
+import { toast } from "sonner"
+import { useApp } from "@/components/app-context"
+import { EmptyState, NativeSelect, PageHeader, PhasePill, Segmented, StatusBadge } from "@/components/ui-kit"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { fmtDate } from "@/lib/dates"
+import { figuresIndex, rentalPhase } from "@/lib/finance"
+import { fmtFCFA } from "@/lib/format"
+import { createInvoice } from "@/lib/store"
+import { UNIT_LABEL, UNIT_PLURAL } from "@/lib/types"
+import { cn } from "@/lib/utils"
+
+type Phase = "toutes" | "en_cours" | "a_venir" | "terminee" | "a_facturer"
+
+export default function LocationsPage() {
+  const { state, today } = useApp()
+  const [phase, setPhase] = useState<Phase>("toutes")
+  const [propertyId, setPropertyId] = useState("")
+  const [q, setQ] = useState("")
+
+  const figs = useMemo(() => figuresIndex(state), [state])
+  const invoiceByRental = useMemo(() => new Map(state.invoices.map((i) => [i.rentalId, i])), [state.invoices])
+  const propName = useMemo(() => new Map(state.properties.map((p) => [p.id, p])), [state.properties])
+
+  const all = useMemo(
+    () =>
+      state.rentals
+        .map((r) => ({ r, phase: rentalPhase(r, today), invoice: invoiceByRental.get(r.id) }))
+        .sort((a, b) => b.r.start.localeCompare(a.r.start)),
+    [state.rentals, today, invoiceByRental],
+  )
+  const count = (p: Phase) => (p === "toutes" ? all.length : p === "a_facturer" ? all.filter((x) => !x.invoice).length : all.filter((x) => x.phase === p).length)
+
+  const shown = all.filter((x) => {
+    if (phase === "a_facturer" ? !!x.invoice : phase !== "toutes" && x.phase !== phase) return false
+    if (propertyId && x.r.propertyId !== propertyId) return false
+    const t = q.trim().toLowerCase()
+    return !t || x.r.client.toLowerCase().includes(t)
+  })
+
+  return (
+    <>
+      <PageHeader
+        title="Locations"
+        description="Tous les séjours enregistrés, avec leur facture. Une location peut être facturée en un clic."
+        actions={
+          <Link href="/locations/nouvelle" className={cn(buttonVariants())}>
+            <Plus aria-hidden /> Nouvelle location
+          </Link>
+        }
+      />
+
+      <div className="mb-4 space-y-3">
+        <div className="relative overflow-x-auto pb-1">
+          <Segmented<Phase>
+            label="Filtrer par état"
+            value={phase}
+            onChange={setPhase}
+            options={[
+              { value: "toutes", label: `Toutes (${count("toutes")})` },
+              { value: "en_cours", label: `En cours (${count("en_cours")})` },
+              { value: "a_venir", label: `À venir (${count("a_venir")})` },
+              { value: "terminee", label: `Terminées (${count("terminee")})` },
+              { value: "a_facturer", label: `À facturer (${count("a_facturer")})` },
+            ]}
+          />
+        </div>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <div className="relative sm:w-64">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un client" aria-label="Rechercher un client" className="h-9 pl-8" />
+          </div>
+          <NativeSelect value={propertyId} onChange={(e) => setPropertyId(e.target.value)} aria-label="Filtrer par logement" className="sm:w-64">
+            <option value="">Tous les logements</option>
+            {state.properties.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </NativeSelect>
+        </div>
+      </div>
+
+      {shown.length === 0 ? (
+        <EmptyState
+          icon={<CalendarRange />}
+          title={all.length === 0 ? "Aucune location enregistrée" : "Aucune location ne correspond"}
+          description={all.length === 0 ? "Enregistrez un premier séjour pour générer une facture." : "Modifiez les filtres pour élargir la recherche."}
+          action={all.length === 0 ? <Link href="/locations/nouvelle" className={cn(buttonVariants())}>Nouvelle location</Link> : undefined}
+        />
+      ) : (
+        <div className="overflow-hidden rounded-xl border bg-card">
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="pl-4">Client et logement</TableHead>
+                <TableHead className="hidden sm:table-cell">Séjour</TableHead>
+                <TableHead className="hidden md:table-cell">État</TableHead>
+                <TableHead className="text-right">Total</TableHead>
+                <TableHead className="pr-4 text-right">Facture</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {shown.map(({ r, phase: ph, invoice }) => (
+                <TableRow key={r.id}>
+                  <TableCell className="pl-4">
+                    <Link href={`/locations/${r.id}`} className="font-medium hover:underline">
+                      {r.client}
+                    </Link>
+                    <p className="text-xs text-muted-foreground">{propName.get(r.propertyId)?.name}</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground sm:hidden">
+                      {fmtDate(r.start)} → {fmtDate(r.end)}
+                    </p>
+                  </TableCell>
+                  <TableCell className="hidden sm:table-cell">
+                    <p className="num text-[13px]">
+                      {fmtDate(r.start)} → {fmtDate(r.end)}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {r.quantity} {r.quantity > 1 ? UNIT_PLURAL[r.unit] : UNIT_LABEL[r.unit]}
+                    </p>
+                  </TableCell>
+                  <TableCell className="hidden md:table-cell">
+                    <PhasePill phase={ph} />
+                  </TableCell>
+                  <TableCell className="num text-right">{fmtFCFA(r.total)}</TableCell>
+                  <TableCell className="pr-4 text-right">
+                    {invoice ? (
+                      <Link href={`/factures/${invoice.id}`} className="inline-flex flex-col items-end gap-1">
+                        <StatusBadge status={figs.get(invoice.id)!.status} />
+                        <span className="num text-xs text-muted-foreground hover:underline">{invoice.number}</span>
+                      </Link>
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          const res = createInvoice(r.id)
+                          if (res.ok) toast.success(`Facture ${res.value.number} générée`, { description: `${r.client} · ${fmtFCFA(r.total)}` })
+                          else toast.error(res.error)
+                        }}
+                      >
+                        <FilePlus2 aria-hidden /> Facturer
+                      </Button>
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+    </>
+  )
+}

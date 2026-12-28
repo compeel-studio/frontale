@@ -1,0 +1,93 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@theme inline {
+  --font-sans: var(--font-roboto), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-roboto), ui-sans-serif, system-ui, sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-sidebar: var(--sidebar);
+  --color-collected: var(--collected);
+  --color-billed: var(--billed);
+  --color-due: var(--due);
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.625rem;
+  --radius-2xl: 0.75rem;
+}
+
+:root {
+  /* Blanc cassé, anthracite, vert profond */
+  --background: #f6f5f1;
+  --foreground: #1e2321;
+  --card: #ffffff;
+  --card-foreground: #1e2321;
+  --popover: #ffffff;
+  --popover-foreground: #1e2321;
+  --primary: #1b5a43;
+  --primary-foreground: #ffffff;
+  --secondary: #efede6;
+  --secondary-foreground: #1e2321;
+  --muted: #efede6;
+  --muted-foreground: #646b66;
+  --accent: #efede6;
+  --accent-foreground: #1e2321;
+  --destructive: #b3372e;
+  --border: #e3e0d6;
+  --input: #d6d3c7;
+  --ring: #1b5a43;
+  --success: #1b5a43;
+  --warning: #96600c;
+  --sidebar: #fbfaf7;
+  /* Séries de graphiques (palette validée : écarts CVD, contraste, bande de luminosité) */
+  --collected: #0e7c57;
+  --billed: #8c938d;
+  --due: #c47f17;
+  --radius: 0.5rem;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "tnum" 1, "lnum" 1;
+  }
+  button, [role="button"], a { -webkit-tap-highlight-color: transparent; }
+}
+
+.num { font-variant-numeric: tabular-nums lining-nums; }
+
+/* Barres/graphiques : transition douce uniquement sur le survol */
+.recharts-wrapper:focus, .recharts-surface:focus { outline: none; }
+
+@media print {
+  @page { size: A4; margin: 14mm; }
+  html, body { background: #fff !important; }
+  .print-only { display: block !important; }
+}
+.print-only { display: none; }
