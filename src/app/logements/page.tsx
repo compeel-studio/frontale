@@ -9,6 +9,8 @@ import { EmptyState, PageHeader, Pill, Segmented } from "@/components/ui-kit"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { fmtDateLong } from "@/lib/dates"
+import { Pagination } from "@/components/pagination"
+import { usePagination } from "@/lib/use-pagination"
 import { propertyAvailability } from "@/lib/finance"
 import { fmtFCFA } from "@/lib/format"
 import { TYPE_LABEL, UNIT_LABEL, type Property } from "@/lib/types"
@@ -35,6 +37,8 @@ export default function LogementsPage() {
     const t = q.trim().toLowerCase()
     return !t || p.name.toLowerCase().includes(t) || p.ref.toLowerCase().includes(t)
   })
+
+  const pg = usePagination(shown, `${filter}|${q}`)
 
   return (
     <>
@@ -74,7 +78,7 @@ export default function LogementsPage() {
         />
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-          {shown.map(({ p, a }) => (
+          {pg.items.map(({ p, a }) => (
             <li key={p.id} className="flex flex-col rounded-xl border bg-card p-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -115,6 +119,7 @@ export default function LogementsPage() {
           ))}
         </ul>
       )}
+      {shown.length > 0 && <Pagination p={pg} noun="logements" />}
 
       <PropertyFormDialog open={dialog.open} onOpenChange={(o) => setDialog((d) => ({ ...d, open: o }))} property={dialog.property} all={state.properties} />
     </>

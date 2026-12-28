@@ -13,6 +13,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { fmtDate } from "@/lib/dates"
 import { figuresIndex, isOverdue } from "@/lib/finance"
 import { fmtFCFA } from "@/lib/format"
+import { Pagination } from "@/components/pagination"
+import { usePagination } from "@/lib/use-pagination"
 import { cn } from "@/lib/utils"
 
 type Filter = "toutes" | "impayee" | "partielle" | "payee" | "retard"
@@ -42,6 +44,8 @@ export default function FacturesPage() {
   })
 
   const totals = shown.reduce((a, { f }) => ({ billed: a.billed + f.total, paid: a.paid + f.paid, rest: a.rest + f.balance }), { billed: 0, paid: 0, rest: 0 })
+
+  const pg = usePagination(shown, `${filter}|${propertyId}|${q}`)
 
   return (
     <>
@@ -101,9 +105,9 @@ export default function FacturesPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {shown.map(({ i, f, late }) => (
+              {pg.items.map(({ i, f, late }) => (
                 <TableRow key={i.id} className="cursor-pointer" onClick={() => router.push(`/factures/${i.id}`)}>
-                  <TableCell className="pl-4">
+                  <TableCell className="whitespace-normal pl-4">
                     <Link href={`/factures/${i.id}`} className="num font-medium hover:underline" onClick={(e) => e.stopPropagation()}>
                       {i.number}
                     </Link>
@@ -116,7 +120,7 @@ export default function FacturesPage() {
                   <TableCell className={cn("num hidden text-right sm:table-cell", f.balance > 0 && "font-medium")}>{fmtFCFA(f.balance)}</TableCell>
                   <TableCell className="pr-4 text-right">
                     <div className="flex flex-col items-end gap-1">
-                      <StatusBadge status={f.status} />
+                      <StatusBadge status={f.status} className="max-sm:max-w-[92px] max-sm:whitespace-normal max-sm:text-left" />
                       {late && <OverdueTag />}
                     </div>
                   </TableCell>
@@ -124,6 +128,7 @@ export default function FacturesPage() {
               ))}
             </TableBody>
           </Table>
+          <Pagination p={pg} noun="factures" className="border-t px-4" />
         </div>
       )}
     </>

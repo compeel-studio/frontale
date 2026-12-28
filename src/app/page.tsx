@@ -12,6 +12,8 @@ import { PeriodFilter } from "@/components/cockpit/period-filter"
 import { PropertySheet } from "@/components/cockpit/property-sheet"
 import { Ranking } from "@/components/cockpit/ranking"
 import { CockpitTabs } from "@/components/cockpit/tabs"
+import { Pagination } from "@/components/pagination"
+import { usePagination } from "@/lib/use-pagination"
 import { ExpenseStatusBadge, PageHeader, Panel, Segmented, StatusBadge } from "@/components/ui-kit"
 import { buttonVariants } from "@/components/ui/button"
 import { computeAnalytics, presetPeriod, type Insight, type Period, type PresetKey } from "@/lib/analytics"
@@ -58,6 +60,7 @@ export default function DashboardPage() {
     [state.expenses, efigs, propertyId],
   )
 
+  const bucketPg = usePagination(a.buckets, `${a.period.from}|${a.period.to}|${propertyId}`)
   const picks: Pick[] = cmp ?? a.rows.slice(0, 2).map((r, i) => ({ id: r.property.id, slot: i }))
 
   function choosePreset(p: PresetKey) {
@@ -333,7 +336,8 @@ export default function DashboardPage() {
                 }
               >
                 {revMode === "tableau" ? (
-                  <div className="max-h-[360px] overflow-auto">
+                  <div>
+                  <div className="overflow-x-auto">
                     <table className="w-full text-[13px]">
                       <thead className="sticky top-0 bg-card">
                         <tr className="border-b text-xs text-muted-foreground">
@@ -343,7 +347,7 @@ export default function DashboardPage() {
                         </tr>
                       </thead>
                       <tbody>
-                        {a.buckets.map((b) => (
+                        {bucketPg.items.map((b) => (
                           <tr key={b.key} className="border-b last:border-0">
                             <td className="py-2 capitalize">{b.longLabel}</td>
                             <td className="num py-2 text-right">{fmtFCFA(b.billed)}</td>
@@ -359,6 +363,8 @@ export default function DashboardPage() {
                         </tr>
                       </tfoot>
                     </table>
+                  </div>
+                  <Pagination p={bucketPg} noun="périodes" className="border-t" />
                   </div>
                 ) : (
                   <>

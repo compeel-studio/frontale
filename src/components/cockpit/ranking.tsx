@@ -5,6 +5,8 @@ import { ChevronRight, Trophy } from "lucide-react"
 import { NativeSelect } from "@/components/ui-kit"
 import type { PropertyRow } from "@/lib/analytics"
 import { fmtFCFA } from "@/lib/format"
+import { Pagination } from "@/components/pagination"
+import { usePagination } from "@/lib/use-pagination"
 import { TYPE_LABEL } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { COLORS } from "./charts"
@@ -25,6 +27,7 @@ const GRID = "md:grid-cols-[28px_minmax(220px,2fr)_repeat(5,minmax(92px,1fr))_16
 export function Ranking({ rows, onSelect }: { rows: PropertyRow[]; onSelect: (id: string) => void }) {
   const [sort, setSort] = useState<SortKey>("net")
   const sorted = [...rows].sort((a, b) => b[sort] - a[sort] || b.collected - a.collected)
+  const pg = usePagination(sorted, `${sort}|${rows.map((r) => r.property.id).join(",")}`)
   const scale = Math.max(1, ...rows.map((r) => Math.max(r.collected, r.expensesPaid)))
   const colHead = "text-right text-xs font-medium text-muted-foreground"
   const signed = (n: number) => (n < 0 ? `− ${fmtFCFA(-n)}` : fmtFCFA(n))
@@ -64,7 +67,7 @@ export function Ranking({ rows, onSelect }: { rows: PropertyRow[]; onSelect: (id
       </div>
 
       <ol>
-        {sorted.map((r, idx) => (
+        {pg.items.map((r, idx) => (
           <li key={r.property.id} className="border-b last:border-0">
             <button
               type="button"
@@ -72,8 +75,8 @@ export function Ranking({ rows, onSelect }: { rows: PropertyRow[]; onSelect: (id
               className={cn("group grid w-full grid-cols-[28px_1fr_auto] items-center gap-x-3 gap-y-1 rounded-md py-3 text-left transition-colors hover:bg-secondary/50 focus-visible:outline-2 focus-visible:outline-ring", GRID)}
               aria-label={`Explorer ${r.property.name}`}
             >
-              <span className={cn("num grid size-6 place-items-center rounded-full text-xs font-medium", idx === 0 && sort === "net" ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground")}>
-                {idx === 0 && sort === "net" ? <Trophy className="size-3" aria-hidden /> : idx + 1}
+              <span className={cn("num grid size-6 place-items-center rounded-full text-xs font-medium", pg.from + idx === 1 && sort === "net" ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground")}>
+                {pg.from + idx === 1 && sort === "net" ? <Trophy className="size-3" aria-hidden /> : pg.from + idx}
               </span>
 
               <span className="min-w-0">
@@ -110,6 +113,7 @@ export function Ranking({ rows, onSelect }: { rows: PropertyRow[]; onSelect: (id
           </li>
         ))}
       </ol>
+      <Pagination p={pg} noun="logements" className="border-t" />
     </div>
   )
 }

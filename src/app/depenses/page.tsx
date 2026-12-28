@@ -14,6 +14,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { fmtDate } from "@/lib/dates"
 import { expenseFiguresIndex } from "@/lib/finance"
 import { fmtFCFA } from "@/lib/format"
+import { Pagination } from "@/components/pagination"
+import { usePagination } from "@/lib/use-pagination"
 import { CATEGORY_LABEL, type ExpenseCategory, type PaymentStatus } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -43,6 +45,8 @@ export default function DepensesPage() {
     return !t || e.label.toLowerCase().includes(t)
   })
   const totals = shown.reduce((a, { f }) => ({ engaged: a.engaged + f.total, paid: a.paid + f.paid, rest: a.rest + f.balance }), { engaged: 0, paid: 0, rest: 0 })
+
+  const pg = usePagination(shown, `${filter}|${propertyId}|${category}|${q}`)
 
   return (
     <>
@@ -120,9 +124,9 @@ export default function DepensesPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {shown.slice(0, 100).map(({ e, f }) => (
+              {pg.items.map(({ e, f }) => (
                 <TableRow key={e.id} className="cursor-pointer" onClick={() => router.push(`/depenses/${e.id}`)}>
-                  <TableCell className="pl-4">
+                  <TableCell className="whitespace-normal pl-4">
                     <Link href={`/depenses/${e.id}`} onClick={(ev) => ev.stopPropagation()} className="font-medium hover:underline">
                       {e.label}
                     </Link>
@@ -137,13 +141,13 @@ export default function DepensesPage() {
                   <TableCell className="num hidden text-right lg:table-cell">{fmtFCFA(f.paid)}</TableCell>
                   <TableCell className={cn("num hidden text-right sm:table-cell", f.balance > 0 && "font-medium")}>{fmtFCFA(f.balance)}</TableCell>
                   <TableCell className="pr-4 text-right">
-                    <ExpenseStatusBadge status={f.status} />
+                    <ExpenseStatusBadge status={f.status} className="max-sm:max-w-[92px] max-sm:whitespace-normal max-sm:text-left" />
                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
-          {shown.length > 100 && <p className="border-t px-4 py-2.5 text-xs text-muted-foreground">Les 100 dépenses les plus récentes sont affichées sur {shown.length}. Affinez avec les filtres.</p>}
+          <Pagination p={pg} noun="dépenses" className="border-t px-4" />
         </div>
       )}
 

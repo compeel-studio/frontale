@@ -12,6 +12,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { fmtDate } from "@/lib/dates"
 import { figuresIndex } from "@/lib/finance"
 import { fmtFCFA } from "@/lib/format"
+import { Pagination } from "@/components/pagination"
+import { usePagination } from "@/lib/use-pagination"
 import { METHOD_LABEL, ROLE_LABEL, type PaymentMethod } from "@/lib/types"
 
 export default function PaiementsPage() {
@@ -28,6 +30,8 @@ export default function PaiementsPage() {
   const rows = [...state.payments]
     .filter((p) => !method || p.method === method)
     .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
+
+  const pg = usePagination(rows, method)
 
   return (
     <>
@@ -68,12 +72,12 @@ export default function PaiementsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {rows.slice(0, 80).map((p) => {
+              {pg.items.map((p) => {
                 const inv = invById.get(p.invoiceId)
                 return (
                   <TableRow key={p.id}>
                     <TableCell className="num pl-4">{fmtDate(p.date)}</TableCell>
-                    <TableCell>
+                    <TableCell className="whitespace-normal">
                       {inv ? (
                         <Link href={`/factures/${inv.id}`} className="num font-medium hover:underline">
                           {inv.number}
@@ -93,7 +97,7 @@ export default function PaiementsPage() {
               })}
             </TableBody>
           </Table>
-          {rows.length > 80 && <p className="border-t px-4 py-2.5 text-xs text-muted-foreground">Les 80 paiements les plus récents sont affichés sur {rows.length}.</p>}
+          <Pagination p={pg} noun="paiements" className="border-t px-4" />
         </div>
       )}
 

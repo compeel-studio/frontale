@@ -13,6 +13,8 @@ import { fmtDate } from "@/lib/dates"
 import { figuresIndex, rentalPhase } from "@/lib/finance"
 import { fmtFCFA } from "@/lib/format"
 import { createInvoice } from "@/lib/store"
+import { Pagination } from "@/components/pagination"
+import { usePagination } from "@/lib/use-pagination"
 import { UNIT_LABEL, UNIT_PLURAL } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -43,6 +45,8 @@ export default function LocationsPage() {
     const t = q.trim().toLowerCase()
     return !t || x.r.client.toLowerCase().includes(t)
   })
+
+  const pg = usePagination(shown, `${phase}|${propertyId}|${q}`)
 
   return (
     <>
@@ -107,9 +111,9 @@ export default function LocationsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {shown.map(({ r, phase: ph, invoice }) => (
+              {pg.items.map(({ r, phase: ph, invoice }) => (
                 <TableRow key={r.id}>
-                  <TableCell className="pl-4">
+                  <TableCell className="whitespace-normal pl-4">
                     <Link href={`/locations/${r.id}`} className="font-medium hover:underline">
                       {r.client}
                     </Link>
@@ -154,6 +158,7 @@ export default function LocationsPage() {
               ))}
             </TableBody>
           </Table>
+          <Pagination p={pg} noun="locations" className="border-t px-4" />
         </div>
       )}
     </>
