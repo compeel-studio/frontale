@@ -288,3 +288,43 @@ export function FlowChart({
     </div>
   )
 }
+
+interface ExpDatum {
+  label: string
+  longLabel: string
+  engaged: number
+  spent: number
+}
+
+/** Dépenses enregistrées (date de la dépense) face aux dépenses payées (date du règlement). */
+export function ExpenseChart({ buckets }: { buckets: { label: string; longLabel: string; engaged: number; spent: number }[] }) {
+  const data: ExpDatum[] = buckets
+  const tip = ({ active, payload }: { active?: boolean; payload?: readonly { payload?: ExpDatum }[] }) => {
+    if (!active || !payload?.length) return null
+    const d = payload[0].payload
+    if (!d) return null
+    return (
+      <TipBox
+        title={d.longLabel}
+        rows={[
+          { label: "Enregistrées", value: d.engaged, color: COLORS.billed },
+          { label: "Payées", value: d.spent, color: COLORS.out },
+        ]}
+      />
+    )
+  }
+  return (
+    <div role="img" aria-label="Dépenses enregistrées et dépenses payées par période" className="h-[300px] w-full">
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} barGap={2} barCategoryGap="22%">
+          <CartesianGrid vertical={false} stroke={GRID} />
+          <XAxis dataKey="label" {...axisProps} interval={data.length > 14 ? "preserveStartEnd" : 0} minTickGap={12} />
+          <YAxis {...axisProps} width={52} tickFormatter={fmtCompact} />
+          <Tooltip content={tip} cursor={{ fill: "rgba(30,35,33,0.04)" }} isAnimationActive={false} />
+          <Bar dataKey="engaged" fill={COLORS.billed} radius={[4, 4, 0, 0]} maxBarSize={26} isAnimationActive={false} />
+          <Bar dataKey="spent" fill={COLORS.out} radius={[4, 4, 0, 0]} maxBarSize={26} isAnimationActive={false} />
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  )
+}

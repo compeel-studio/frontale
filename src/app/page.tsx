@@ -2,24 +2,26 @@
 
 import Link from "next/link"
 import { useMemo, useState } from "react"
-import { ArrowRight, BedDouble, CalendarCheck2, FilePlus2, Info, TrendingUp, TriangleAlert } from "lucide-react"
-import type { ReactNode } from "react"
+import { ArrowRight, CircleCheck, FilePlus2, Info, TrendingUp, TriangleAlert } from "lucide-react"
 import { useApp } from "@/components/app-context"
 import { CategoryBreakdown } from "@/components/cockpit/categories"
-import { COLORS, EvolutionChart, FlowChart, Legend } from "@/components/cockpit/charts"
+import { COLORS, EvolutionChart, ExpenseChart, FlowChart, Legend } from "@/components/cockpit/charts"
 import { Compare, togglePick, type Pick } from "@/components/cockpit/compare"
 import { Delta, KpiTile } from "@/components/cockpit/kpi"
 import { PeriodFilter } from "@/components/cockpit/period-filter"
 import { PropertySheet } from "@/components/cockpit/property-sheet"
 import { Ranking } from "@/components/cockpit/ranking"
-import { PageHeader, Panel, Segmented, StatusBadge } from "@/components/ui-kit"
+import { CockpitTabs } from "@/components/cockpit/tabs"
+import { ExpenseStatusBadge, PageHeader, Panel, Segmented, StatusBadge } from "@/components/ui-kit"
 import { buttonVariants } from "@/components/ui/button"
-import { computeAnalytics, presetPeriod, type Period, type PresetKey } from "@/lib/analytics"
+import { computeAnalytics, presetPeriod, type Insight, type Period, type PresetKey } from "@/lib/analytics"
 import { addDays, diffDays, fmtDate, fmtDateLong, fmtDayMonth, isValidISO, isoDay } from "@/lib/dates"
-import { figuresIndex, propertyAvailability, rentalPhase } from "@/lib/finance"
+import { expenseFiguresIndex, figuresIndex, propertyAvailability, rentalPhase } from "@/lib/finance"
 import { fmtFCFA, fmtPct } from "@/lib/format"
 import { ROLE_LABEL } from "@/lib/types"
 import { cn } from "@/lib/utils"
+
+type Tab = "apercu" | "revenus" | "depenses" | "logements"
 
 export default function DashboardPage() {
   const { state, today } = useApp()
@@ -27,7 +29,9 @@ export default function DashboardPage() {
   const [lastPreset, setLastPreset] = useState<Exclude<PresetKey, "custom">>("12m")
   const [custom, setCustom] = useState<Period>(() => presetPeriod("12m", today))
   const [propertyId, setPropertyId] = useState("")
-  const [evoMode, setEvoMode] = useState<"flux" | "solde" | "facturation" | "tableau">("flux")
+  const [tab, setTab] = useState<Tab>("apercu")
+  const [flowMode, setFlowMode] = useState<"flux" | "solde">("flux")
+  const [revMode, setRevMode] = useState<"periode" | "cumul" | "tableau">("periode")
   const [cmp, setCmp] = useState<Pick[] | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
 
@@ -44,6 +48,15 @@ export default function DashboardPage() {
   const scope = propertyId ? [propertyId] : null
   const a = useMemo(() => computeAnalytics(state, period, scope, today), [state, period.from, period.to, propertyId, today]) // eslint-disable-line react-hooks/exhaustive-deps
   const figs = useMemo(() => figuresIndex(state), [state])
+  const efigs = useMemo(() => expenseFiguresIndex(state), [state])
+  const toPay = useMemo(
+    () =>
+      state.expenses
+        .filter((e) => (!propertyId || e.propertyId === propertyId) && efigs.get(e.id)!.balance > 0)
+        .sort((x, y) => x.date.localeCompare(y.date))
+        .slice(0, 6),
+    [state.expenses, efigs, propertyId],
+  )
 
   const picks: Pick[] = cmp ?? a.rows.slice(0, 2).map((r, i) => ({ id: r.property.id, slot: i }))
 
@@ -89,7 +102,19 @@ export default function DashboardPage() {
 
   const periodLabel = `${fmtDateLong(a.period.from)} – ${fmtDateLong(a.period.to)} · ${a.days} jours`
   const owner = state.role === "proprietaire"
-  const noData = a.invoicesCount === 0 && a.paymentsCount === 0
+  const noData = a.invoicesCount === 0 && a.paymentsCount === 0 && a.expensesCount === 0
+  const insightsOf = (t: Insight["topic"]) => a.insights.filter((i) => i.topic === t)
+  const paidOnInvoices = Number.isNaN(a.recovery) ? 0 : Math.round(a.recovery * a.billed)
+  const paidOnExpenses = a.expensesEngaged - a.expensesOutstanding
+  const money = (n: number) => (n < 0 ? `− ${fmtFCFA(-n)}` : fmtFCFA(n))
+
+
+  // Alertes nécessitant une action : uniquement déduites des données courantes
+  const alerts: { label: string; detail: string; href?: string }[] = []
+  if (a.overdueCount > 0) alerts.push({ label: `${a.overdueCount} facture${a.overdueCount > 1 ? "s" : ""} en retard`, detail: `${fmtFCFA(a.overdueAmount)} à relancer`, href: "/factures" })
+  if (a.payablesCount > 0) alerts.push({ label: `${a.payablesCount} dépense${a.payablesCount > 1 ? "s" : ""} à régler`, detail: `${fmtFCFA(a.payablesTotal)} dus aux prestataires`, href: "/depenses" })
+  if (parc.toInvoice > 0) alerts.push({ label: `${parc.toInvoice} location${parc.toInvoice > 1 ? "s" : ""} à facturer`, detail: "Séjours commencés sans facture", href: "/locations" })
+  if (a.net < 0) alerts.push({ label: "Solde des flux négatif", detail: `Les dépenses payées dépassent les encaissements de ${fmtFCFA(-a.net)}` })
 
   return (
     <>
@@ -125,346 +150,469 @@ export default function DashboardPage() {
         {customError && <span className="text-destructive"> · dernière période valide affichée</span>}
       </p>
 
-      {/* Parc */}
-      <ul className="mb-5 grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-5">
-        {[
-          { label: "Logements", value: parc.total, icon: BedDouble },
-          { label: "Occupés aujourd'hui", value: parc.occupied },
-          { label: "Disponibles", value: parc.available },
-          { label: "Locations en cours", value: parc.inProgress, icon: CalendarCheck2 },
-          { label: "Locations à facturer", value: parc.toInvoice, href: "/locations", warn: parc.toInvoice > 0 },
-        ].map((x) => {
-          const body = (
-            <>
-              <p className="text-xs text-muted-foreground">{x.label}</p>
-              <p className={cn("num mt-0.5 text-xl font-medium", x.warn && "text-[#7a4d06]")}>{x.value}</p>
-            </>
-          )
-          return (
-            <li key={x.label} className="bg-card last:col-span-2 sm:last:col-span-1">
-              {x.href ? (
-                <Link href={x.href} className="block px-4 py-3 hover:bg-secondary/50">
-                  {body}
-                </Link>
-              ) : (
-                <div className="px-4 py-3">{body}</div>
-              )}
-            </li>
-          )
-        })}
-      </ul>
+      <CockpitTabs<Tab>
+        idPrefix="cockpit"
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { value: "apercu", label: "Vue d'ensemble", short: "Ensemble" },
+          { value: "revenus", label: "Revenus" },
+          { value: "depenses", label: "Dépenses" },
+          { value: "logements", label: "Performance des logements", short: "Logements" },
+        ]}
+      />
 
       {noData && (
         <div role="status" className="mb-5 flex items-start gap-2 rounded-lg bg-secondary px-3 py-2.5 text-[13px] text-muted-foreground">
-          <Info className="mt-0.5 size-4 shrink-0" aria-hidden /> Aucune facture ni aucun paiement sur cette période. Choisissez une période plus large ou un autre logement.
+          <Info className="mt-0.5 size-4 shrink-0" aria-hidden /> Aucune opération sur cette période. Choisissez une période plus large ou un autre logement.
         </div>
       )}
 
-      {/* 1. Situation globale : entrées, sorties, solde */}
-      <section aria-label="Situation financière" className="rounded-xl border bg-card">
-        <div className="grid divide-y lg:grid-cols-3 lg:divide-x lg:divide-y-0">
-          <Block title="Entrées d'argent" color={COLORS.collected} mainLabel="Encaissé" main={fmtFCFA(a.collected)} hint="Paiements clients enregistrés, à la date de chaque paiement." extra={<Delta value={a.collectedDelta} label="vs période précédente" />}>
-            <Line label="Facturé" value={fmtFCFA(a.billed)} note={`${a.invoicesCount} facture${a.invoicesCount > 1 ? "s" : ""} émise${a.invoicesCount > 1 ? "s" : ""}`} dot={COLORS.billed} />
-            <Line label="Reste à encaisser" value={fmtFCFA(a.outstanding)} note={a.overdueCount > 0 ? `${fmtFCFA(a.overdueAmount)} en retard` : "Factures de la période"} dot={COLORS.due} warn={a.overdueCount > 0} />
-          </Block>
-          <Block title="Sorties d'argent" color={COLORS.out} mainLabel="Dépenses payées" main={fmtFCFA(a.expensesPaid)} hint="Règlements de dépenses enregistrés, à la date de chaque règlement." extra={<Delta value={a.spentDelta} label="vs période précédente" neutral />}>
-            <Line label="Dépenses enregistrées" value={fmtFCFA(a.expensesEngaged)} note={`${a.expensesCount} dépense${a.expensesCount > 1 ? "s" : ""}`} dot={COLORS.billed} />
-            <Line label="Reste à payer" value={fmtFCFA(a.expensesOutstanding)} note="Dépenses de la période" dot={COLORS.due} />
-          </Block>
-          <div className="flex flex-col p-4 sm:p-5">
-            <p className="flex items-center gap-2 text-[13px] font-medium">
-              <span className="size-2 rounded-sm" style={{ background: COLORS.net }} aria-hidden /> Solde
-            </p>
-            <p className="mt-3 text-[13px] text-muted-foreground">Solde de trésorerie observé</p>
-            <p className={cn("num mt-1 text-[26px] font-medium leading-tight tracking-tight", a.net < 0 && "text-[#8f2a22]")}>{a.net < 0 ? `− ${fmtFCFA(-a.net)}` : fmtFCFA(a.net)}</p>
-            <p className="mt-1 text-xs text-muted-foreground">Encaissé − dépenses payées</p>
-            <div className="mt-4 border-t pt-3">
-              <div className="flex items-baseline justify-between gap-3 text-[13px]">
-                <span className="text-muted-foreground">Résultat simplifié (indicatif)</span>
-                <span className={cn("num font-medium", a.result < 0 && "text-[#8f2a22]")}>{a.result < 0 ? `− ${fmtFCFA(-a.result)}` : fmtFCFA(a.result)}</span>
-              </div>
-              <p className="mt-1 text-xs text-muted-foreground">Facturé − dépenses enregistrées</p>
-            </div>
-            <p className="mt-auto flex items-start gap-1.5 pt-4 text-xs leading-relaxed text-muted-foreground">
+      <div role="tabpanel" id={`cockpit-panel-${tab}`} aria-labelledby={`cockpit-tab-${tab}`} tabIndex={0} className="outline-none">
+        {tab === "apercu" && (
+          <div className="space-y-5">
+            {/* Les quatre chiffres essentiels */}
+            <section aria-label="Chiffres essentiels" className="grid grid-cols-2 divide-x divide-y rounded-xl border bg-card lg:grid-cols-4 lg:divide-y-0">
+              <Figure label="Encaissé" color={COLORS.collected} value={fmtFCFA(a.collected)} note={<Delta value={a.collectedDelta} label="vs période précédente" />} hint="Paiements clients, à la date de chaque paiement." />
+              <Figure label="Dépenses payées" color={COLORS.out} value={fmtFCFA(a.expensesPaid)} note={<Delta value={a.spentDelta} label="vs période précédente" neutral />} hint="Règlements de dépenses, à la date de chaque règlement." />
+              <Figure label="Solde des flux" color={COLORS.net} value={money(a.net)} negative={a.net < 0} note="Encaissé − dépenses payées" hint="Solde calculé à partir des opérations enregistrées dans Frontale, pas un solde bancaire." />
+              <Figure label="Reste à encaisser" color={COLORS.due} value={fmtFCFA(a.outstanding)} note={a.overdueCount > 0 ? `dont ${fmtFCFA(a.overdueAmount)} en retard` : "Factures de la période"} warn={a.overdueCount > 0} hint="Solde actuel des factures émises dans la période." />
+            </section>
+            <p className="-mt-2 flex items-start gap-1.5 text-xs text-muted-foreground">
               <Info className="mt-px size-3.5 shrink-0" aria-hidden />
-              Calculés à partir des opérations enregistrées dans Frontale. Ce n&apos;est ni le solde d&apos;un compte bancaire, ni un bénéfice comptable ou fiscal.
+              Chiffres calculés à partir des opérations enregistrées dans Frontale : ni solde bancaire, ni bénéfice comptable ou fiscal. Un montant facturé n&apos;est jamais compté comme un encaissement.
             </p>
-          </div>
-        </div>
-      </section>
 
-      <details className="group mt-3 text-xs text-muted-foreground">
-        <summary className="inline-flex cursor-pointer items-center gap-1 rounded py-1 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">
-          <Info className="size-3.5" aria-hidden /> Comment lire ces chiffres
-        </summary>
-        <ul className="mt-2 space-y-1.5 rounded-lg border bg-card p-3 leading-relaxed">
-          <li><strong className="font-medium text-foreground">Facturé</strong> et <strong className="font-medium text-foreground">dépenses enregistrées</strong> suivent la date de la facture ou de la dépense. Une facture émise n&apos;est jamais un encaissement.</li>
-          <li><strong className="font-medium text-foreground">Encaissé</strong> et <strong className="font-medium text-foreground">dépenses payées</strong> suivent la date réelle de chaque paiement ou règlement, quelle que soit la date de la facture ou de la dépense.</li>
-          <li><strong className="font-medium text-foreground">Reste à encaisser / à payer</strong> : solde actuel des factures ou dépenses datées dans la période.</li>
-          <li>Aucun montant n&apos;est compté deux fois : les entrées et sorties ne s&apos;additionnent jamais avec le facturé ou les dépenses enregistrées.</li>
-          <li>Les variations comparent la période à la précédente de même durée, uniquement quand l&apos;historique la couvre entièrement.</li>
-        </ul>
-      </details>
-
-      {/* 2. Évolution + points d'attention */}
-      <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px] 2xl:grid-cols-[minmax(0,1fr)_400px]">
-        <Panel
-          title="Entrées et sorties dans le temps"
-          description={
-            evoMode === "solde"
-              ? "Cumul de (encaissé − dépenses payées) depuis le début de la période."
-              : evoMode === "facturation"
-                ? "Ce qui est facturé face à ce qui est réellement encaissé."
-                : `Encaissements et dépenses payées, par ${a.granularity === "mois" ? "mois" : "semaine"}.`
-          }
-          actions={
-            <Segmented
-              label="Mode d'affichage"
-              size="sm"
-              value={evoMode}
-              onChange={setEvoMode}
-              options={[
-                { value: "flux", label: "Flux" },
-                { value: "solde", label: "Solde cumulé" },
-                { value: "facturation", label: "Facturation" },
-                { value: "tableau", label: "Tableau" },
-              ]}
-            />
-          }
-        >
-          {evoMode === "tableau" ? (
-            <div className="max-h-[360px] overflow-auto">
-              <table className="w-full min-w-[520px] text-[13px]">
-                <thead className="sticky top-0 bg-card">
-                  <tr className="border-b text-xs text-muted-foreground">
-                    <th className="pb-2 text-left font-medium">Période</th>
-                    <th className="pb-2 text-right font-medium">Encaissé</th>
-                    <th className="pb-2 text-right font-medium">Dép. payées</th>
-                    <th className="pb-2 text-right font-medium">Solde</th>
-                    <th className="pb-2 text-right font-medium">Facturé</th>
-                    <th className="pb-2 text-right font-medium">Dép. enreg.</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {a.buckets.map((b) => (
-                    <tr key={b.key} className="border-b last:border-0">
-                      <td className="py-2 capitalize">{b.longLabel}</td>
-                      <td className="num py-2 text-right">{fmtFCFA(b.collected)}</td>
-                      <td className="num py-2 text-right">{fmtFCFA(b.spent)}</td>
-                      <td className={cn("num py-2 text-right font-medium", b.collected - b.spent < 0 && "text-[#8f2a22]")}>{fmtFCFA(b.collected - b.spent)}</td>
-                      <td className="num py-2 text-right text-muted-foreground">{fmtFCFA(b.billed)}</td>
-                      <td className="num py-2 text-right text-muted-foreground">{fmtFCFA(b.engaged)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-                <tfoot>
-                  <tr className="border-t font-medium">
-                    <td className="pt-2">Total</td>
-                    <td className="num pt-2 text-right">{fmtFCFA(a.collected)}</td>
-                    <td className="num pt-2 text-right">{fmtFCFA(a.expensesPaid)}</td>
-                    <td className="num pt-2 text-right">{fmtFCFA(a.net)}</td>
-                    <td className="num pt-2 text-right">{fmtFCFA(a.billed)}</td>
-                    <td className="num pt-2 text-right">{fmtFCFA(a.expensesEngaged)}</td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-          ) : (
-            <>
-              <div className="mb-3">
-                <Legend
-                  items={
-                    evoMode === "solde"
-                      ? [{ label: "Solde cumulé", color: COLORS.net, kind: "line" }]
-                      : evoMode === "facturation"
-                        ? [
-                            { label: "Facturé", color: COLORS.billed },
-                            { label: "Encaissé", color: COLORS.collected },
-                          ]
+            <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px] 2xl:grid-cols-[minmax(0,1fr)_400px]">
+              <Panel
+                title="Entrées et sorties dans le temps"
+                description={flowMode === "solde" ? "Cumul de (encaissé − dépenses payées) depuis le début de la période." : `Encaissements et dépenses payées, par ${a.granularity === "mois" ? "mois" : "semaine"}.`}
+                actions={
+                  <Segmented
+                    label="Mode d'affichage"
+                    size="sm"
+                    value={flowMode}
+                    onChange={setFlowMode}
+                    options={[
+                      { value: "flux", label: "Flux" },
+                      { value: "solde", label: "Solde cumulé" },
+                    ]}
+                  />
+                }
+              >
+                <div className="mb-3">
+                  <Legend
+                    items={
+                      flowMode === "solde"
+                        ? [{ label: "Solde cumulé", color: COLORS.net, kind: "line" }]
                         : [
                             { label: "Encaissé", color: COLORS.collected },
                             { label: "Dépenses payées", color: COLORS.out },
                           ]
-                  }
-                />
-              </div>
-              {evoMode === "facturation" ? <EvolutionChart buckets={a.buckets} mode="periode" /> : <FlowChart buckets={a.buckets} mode={evoMode === "solde" ? "solde" : "flux"} />}
-            </>
-          )}
-        </Panel>
+                    }
+                  />
+                </div>
+                <FlowChart buckets={a.buckets} mode={flowMode} />
+              </Panel>
 
-        <Panel title="Points d'attention" description="Déduits des chiffres de la période">
-          {a.insights.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Pas assez de données pour dégager des enseignements.</p>
-          ) : (
-            <ul className="space-y-3.5">
-              {a.insights.map((i, idx) => {
-                const Icon = i.tone === "warn" ? TriangleAlert : i.tone === "good" ? TrendingUp : Info
-                return (
-                  <li key={idx} className="flex gap-2.5 text-[13px] leading-snug">
-                    <Icon className={cn("mt-0.5 size-4 shrink-0", i.tone === "warn" ? "text-[#96600c]" : i.tone === "good" ? "text-primary" : "text-muted-foreground")} aria-hidden />
-                    <span>{i.text}</span>
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </Panel>
-      </div>
-
-      {/* Classement */}
-      <Panel
-        className="mt-5"
-        title="Performance par logement"
-        description="Facturé, encaissé, dépenses et solde des flux (encaissé − dépenses payées). Cliquez sur un logement pour l'explorer."
-      >
-        <Ranking rows={a.rows} onSelect={setOpenId} />
-      </Panel>
-
-      {/* 4. Dépenses par catégorie, créances et dettes */}
-      <div className="mt-5 grid gap-5 lg:grid-cols-2">
-        <Panel title="Répartition des dépenses" description={`${fmtFCFA(a.expensesEngaged)} engagés sur la période, par catégorie`}>
-          <CategoryBreakdown rows={a.categories} />
-        </Panel>
-        <Panel title="Ce qui reste à encaisser et à payer" description="À ce jour, toutes périodes confondues">
-          <div className="grid gap-5 sm:grid-cols-2">
-            <div>
-              <p className="flex items-center gap-1.5 text-[13px] font-medium">
-                <span className="size-2 rounded-sm" style={{ background: COLORS.collected }} aria-hidden /> À encaisser des clients
-              </p>
-              <p className="num mt-1 text-lg font-medium">{fmtFCFA(a.receivablesTotal)}</p>
-              <ul className="mt-3 space-y-2.5">
-                {a.aging.map((g) => {
-                  const max = Math.max(1, ...a.aging.map((x) => x.amount))
-                  return (
-                    <li key={g.key} className="text-[13px]">
-                      <div className="flex items-baseline justify-between gap-3">
-                        <span className="text-muted-foreground">
-                          {g.label} <span className="text-xs">({g.count})</span>
-                        </span>
-                        <span className="num font-medium">{fmtFCFA(g.amount)}</span>
-                      </div>
-                      <div className="mt-1 h-1.5 rounded-full bg-secondary" aria-hidden>
-                        <div className={cn("h-full rounded-full", g.key === "avenir" ? "bg-billed" : "bg-due")} style={{ width: `${(g.amount / max) * 100}%` }} />
-                      </div>
-                    </li>
-                  )
-                })}
-              </ul>
-              <p className="mt-3 text-xs text-muted-foreground">Retard calculé depuis l&apos;échéance de chaque facture.</p>
+              <Panel title="À surveiller" description="Ce qui demande une action">
+                {alerts.length === 0 ? (
+                  <p className="flex items-start gap-2 text-[13px] text-muted-foreground">
+                    <CircleCheck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden /> Rien d&apos;urgent : aucune facture en retard, aucune dépense à régler.
+                  </p>
+                ) : (
+                  <ul className="-mx-2 space-y-0.5">
+                    {alerts.map((x) => (
+                      <li key={x.label}>
+                        {x.href ? (
+                          <Link href={x.href} className="group flex items-start gap-2.5 rounded-lg px-2 py-2.5 text-[13px] leading-snug hover:bg-secondary/60">
+                            <TriangleAlert className="mt-0.5 size-4 shrink-0 text-[#96600c]" aria-hidden />
+                            <span className="min-w-0 flex-1">
+                              <span className="block font-medium">{x.label}</span>
+                              <span className="block text-xs text-muted-foreground">{x.detail}</span>
+                            </span>
+                            <ArrowRight className="mt-0.5 size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden />
+                          </Link>
+                        ) : (
+                          <div className="flex items-start gap-2.5 px-2 py-2.5 text-[13px] leading-snug">
+                            <TriangleAlert className="mt-0.5 size-4 shrink-0 text-[#96600c]" aria-hidden />
+                            <span className="min-w-0">
+                              <span className="block font-medium">{x.label}</span>
+                              <span className="block text-xs text-muted-foreground">{x.detail}</span>
+                            </span>
+                          </div>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Panel>
             </div>
-            <div className="sm:border-l sm:pl-5">
-              <p className="flex items-center gap-1.5 text-[13px] font-medium">
-                <span className="size-2 rounded-sm" style={{ background: COLORS.out }} aria-hidden /> À payer aux prestataires
-              </p>
-              <p className="num mt-1 text-lg font-medium">{fmtFCFA(a.payablesTotal)}</p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {a.payablesCount} dépense{a.payablesCount > 1 ? "s" : ""} non soldée{a.payablesCount > 1 ? "s" : ""}
-              </p>
-              <Link href="/depenses" className="mt-3 inline-flex items-center gap-1 text-[13px] font-medium text-primary hover:underline">
-                Voir les dépenses <ArrowRight className="size-3.5" aria-hidden />
-              </Link>
+
+            {owner ? (
+              <Panel title="Activité du démarcheur" description="Les dernières opérations saisies" bodyClassName="p-0 sm:p-0">
+                <ul className="divide-y">
+                  {activity.slice(0, 5).map((x, idx) => (
+                    <li key={idx}>
+                      <Link href={x.href} className="flex items-start justify-between gap-3 px-4 py-3 hover:bg-secondary/50 sm:px-5">
+                        <span className="min-w-0">
+                          <span className="block truncate text-[13px]">{x.text}</span>
+                          <span className="block text-xs text-muted-foreground">
+                            {fmtDayMonth(isoDay(x.at))} · par le {ROLE_LABEL[x.by].toLowerCase()}
+                          </span>
+                        </span>
+                        <span className="num shrink-0 text-[13px] text-muted-foreground">{fmtFCFA(x.amount)}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </Panel>
+            ) : (
+              <Panel title="Au programme" description="Mouvements à préparer" bodyClassName="p-0 sm:p-0">
+                <ul className="divide-y text-[13px]">
+                  <Todo href="/locations" label="Arrivées aujourd'hui" value={state.rentals.filter((r) => r.start === today && (!propertyId || r.propertyId === propertyId)).length} hint={fmtDate(today)} />
+                  <Todo href="/locations" label="Départs dans les 3 jours" value={state.rentals.filter((r) => r.end > today && r.end <= addDays(today, 3) && (!propertyId || r.propertyId === propertyId)).length} hint="Prévoir le nettoyage" />
+                </ul>
+              </Panel>
+            )}
+          </div>
+        )}
+
+        {tab === "revenus" && (
+          <div className="space-y-5">
+            <Panel title="Du facturé à l'encaissé" description="Ce que vous avez facturé sur la période, et où en est le recouvrement">
+              <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center">
+                <div>
+                  <p className="text-[13px] text-muted-foreground">Facturé</p>
+                  <p className="num mt-1 text-[26px] font-medium leading-tight tracking-tight">{fmtFCFA(a.billed)}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {a.invoicesCount} facture{a.invoicesCount > 1 ? "s" : ""} émise{a.invoicesCount > 1 ? "s" : ""} · <Delta value={a.billedDelta} label="vs période précédente" />
+                  </p>
+                </div>
+                <div>
+                  <div className="flex h-3 overflow-hidden rounded-[4px] bg-secondary" role="img" aria-label={`Sur ${fmtFCFA(a.billed)} facturés, ${fmtFCFA(paidOnInvoices)} déjà encaissés et ${fmtFCFA(a.outstanding)} restant à encaisser`}>
+                    <span className="h-full rounded-l-[4px]" style={{ width: `${a.billed > 0 ? (paidOnInvoices / a.billed) * 100 : 0}%`, background: COLORS.collected }} />
+                    <span className="ml-[2px] h-full rounded-r-[4px]" style={{ width: `${a.billed > 0 ? (a.outstanding / a.billed) * 100 : 0}%`, background: COLORS.due }} />
+                  </div>
+                  <dl className="mt-3 grid grid-cols-2 gap-4 text-[13px]">
+                    <div>
+                      <dt className="flex items-center gap-1.5 text-muted-foreground"><span className="size-2 rounded-sm" style={{ background: COLORS.collected }} aria-hidden /> Déjà encaissé</dt>
+                      <dd className="num mt-0.5 font-medium">{fmtFCFA(paidOnInvoices)} <span className="font-normal text-muted-foreground">· {fmtPct(a.recovery)}</span></dd>
+                    </div>
+                    <div>
+                      <dt className="flex items-center gap-1.5 text-muted-foreground"><span className="size-2 rounded-sm" style={{ background: COLORS.due }} aria-hidden /> Reste à encaisser</dt>
+                      <dd className="num mt-0.5 font-medium">{fmtFCFA(a.outstanding)}</dd>
+                    </div>
+                  </dl>
+                </div>
+              </div>
+            </Panel>
+
+            <section aria-label="Indicateurs de recouvrement" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <KpiTile label="Taux de recouvrement" value={fmtPct(a.recovery)} sub="Part du facturé déjà encaissée" hint="Paiements reçus à ce jour sur les factures émises dans la période, divisés par leur total." />
+              <KpiTile label="Délai moyen d'encaissement" value={a.avgPaymentDelay === null ? "—" : `${a.avgPaymentDelay.toFixed(1).replace(".", ",")} jours`} sub="Émission jusqu'au dernier paiement" />
+              <KpiTile label="Facture moyenne" value={a.invoicesCount ? fmtFCFA(a.avgInvoice) : "—"} sub="Sur les factures de la période" />
+            </section>
+
+            <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px] 2xl:grid-cols-[minmax(0,1fr)_400px]">
+              <Panel
+                title="Facturé et encaissé"
+                description={revMode === "cumul" ? "Cumul sur la période : l'écart entre les deux courbes est ce qui reste à percevoir." : `Par ${a.granularity === "mois" ? "mois" : "semaine"}.`}
+                actions={
+                  <Segmented
+                    label="Mode d'affichage"
+                    size="sm"
+                    value={revMode}
+                    onChange={setRevMode}
+                    options={[
+                      { value: "periode", label: a.granularity === "mois" ? "Mensuel" : "Hebdo" },
+                      { value: "cumul", label: "Cumulé" },
+                      { value: "tableau", label: "Tableau" },
+                    ]}
+                  />
+                }
+              >
+                {revMode === "tableau" ? (
+                  <div className="max-h-[360px] overflow-auto">
+                    <table className="w-full text-[13px]">
+                      <thead className="sticky top-0 bg-card">
+                        <tr className="border-b text-xs text-muted-foreground">
+                          <th className="pb-2 text-left font-medium">Période</th>
+                          <th className="pb-2 text-right font-medium">Facturé</th>
+                          <th className="pb-2 text-right font-medium">Encaissé</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {a.buckets.map((b) => (
+                          <tr key={b.key} className="border-b last:border-0">
+                            <td className="py-2 capitalize">{b.longLabel}</td>
+                            <td className="num py-2 text-right">{fmtFCFA(b.billed)}</td>
+                            <td className="num py-2 text-right font-medium">{fmtFCFA(b.collected)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                      <tfoot>
+                        <tr className="border-t font-medium">
+                          <td className="pt-2">Total</td>
+                          <td className="num pt-2 text-right">{fmtFCFA(a.billed)}</td>
+                          <td className="num pt-2 text-right">{fmtFCFA(a.collected)}</td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                ) : (
+                  <>
+                    <div className="mb-3">
+                      <Legend
+                        items={
+                          revMode === "cumul"
+                            ? [
+                                { label: "Facturé cumulé", color: COLORS.billed, kind: "line" },
+                                { label: "Encaissé cumulé", color: COLORS.collected, kind: "line" },
+                              ]
+                            : [
+                                { label: "Facturé", color: COLORS.billed },
+                                { label: "Encaissé", color: COLORS.collected },
+                              ]
+                        }
+                      />
+                    </div>
+                    <EvolutionChart buckets={a.buckets} mode={revMode} />
+                  </>
+                )}
+              </Panel>
+
+              <Panel title="Créances clients" description={`${fmtFCFA(a.receivablesTotal)} à encaisser à ce jour, toutes périodes`}>
+                <ul className="space-y-3">
+                  {a.aging.map((g) => {
+                    const max = Math.max(1, ...a.aging.map((x) => x.amount))
+                    return (
+                      <li key={g.key} className="text-[13px]">
+                        <div className="flex items-baseline justify-between gap-3">
+                          <span className="text-muted-foreground">
+                            {g.label} <span className="text-xs">({g.count})</span>
+                          </span>
+                          <span className="num font-medium">{fmtFCFA(g.amount)}</span>
+                        </div>
+                        <div className="mt-1 h-1.5 rounded-full bg-secondary" aria-hidden>
+                          <div className={cn("h-full rounded-full", g.key === "avenir" ? "bg-billed" : "bg-due")} style={{ width: `${(g.amount / max) * 100}%` }} />
+                        </div>
+                      </li>
+                    )
+                  })}
+                </ul>
+                <div className="mt-4 flex items-baseline justify-between gap-3 border-t pt-3 text-[13px]">
+                  <span className="text-muted-foreground">Factures en retard</span>
+                  <span className="num font-medium">{a.overdueCount > 0 ? `${a.overdueCount} · ${fmtFCFA(a.overdueAmount)}` : "Aucune"}</span>
+                </div>
+                <p className="mt-2 text-xs text-muted-foreground">Retard calculé depuis l&apos;échéance de chaque facture.</p>
+              </Panel>
+            </div>
+
+            <div className="grid gap-5 lg:grid-cols-2">
+              <Panel
+                title="Dernières factures"
+                actions={
+                  <Link href="/factures" className="inline-flex items-center gap-1 text-[13px] font-medium text-primary hover:underline">
+                    Tout voir <ArrowRight className="size-3.5" aria-hidden />
+                  </Link>
+                }
+                bodyClassName="p-0 sm:p-0"
+              >
+                {recent.length === 0 ? (
+                  <p className="p-5 text-sm text-muted-foreground">Aucune facture émise.</p>
+                ) : (
+                  <ul className="divide-y">
+                    {recent.map((i) => {
+                      const f = figs.get(i.id)!
+                      return (
+                        <li key={i.id}>
+                          <Link href={`/factures/${i.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-secondary/50 sm:px-5">
+                            <span className="min-w-0">
+                              <span className="num block text-[13px] font-medium">{i.number}</span>
+                              <span className="block truncate text-xs text-muted-foreground">
+                                {i.snapshot.client} · {i.snapshot.propertyName}
+                              </span>
+                            </span>
+                            <span className="flex shrink-0 flex-col items-end gap-1">
+                              <span className="num text-[13px]">{fmtFCFA(f.total)}</span>
+                              <StatusBadge status={f.status} />
+                            </span>
+                          </Link>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
+              </Panel>
+              <Insights items={insightsOf("revenus")} />
             </div>
           </div>
-        </Panel>
-      </div>
+        )}
 
-      {/* Indicateurs complémentaires */}
-      <section aria-label="Indicateurs complémentaires" className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-3 2xl:grid-cols-6">
-        <KpiTile label="Taux de recouvrement" value={fmtPct(a.recovery)} sub="Part du facturé déjà encaissée" hint="Paiements reçus à ce jour sur les factures émises dans la période, divisés par leur total." />
-        <KpiTile label="Taux d'occupation" value={fmtPct(a.occupancy)} sub={`${a.occupiedNights} nuits sur ${a.availableNights}`} hint="Nuits occupées sur nuits disponibles, tous logements analysés." />
-        <KpiTile label="Facture moyenne" value={a.invoicesCount ? fmtFCFA(a.avgInvoice) : "—"} sub="Sur les factures de la période" />
-        <KpiTile label="Délai moyen d'encaissement" value={a.avgPaymentDelay === null ? "—" : `${a.avgPaymentDelay.toFixed(1).replace(".", ",")} jours`} sub="Émission jusqu'au dernier paiement" />
-        <KpiTile label="Encaissé par nuit occupée" value={a.occupiedNights > 0 ? fmtFCFA(a.collected / a.occupiedNights) : "—"} sub="Encaissé / nuits occupées" />
-        <KpiTile label="Factures en retard" value={`${a.overdueCount}`} sub={a.overdueCount ? `${fmtFCFA(a.overdueAmount)} après échéance` : "Aucune facture échue"} />
-      </section>
+        {tab === "depenses" && (
+          <div className="space-y-5">
+            <Panel title="Des dépenses engagées aux règlements" description="Ce que coûtent vos logements sur la période, et ce qui est déjà réglé">
+              <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center">
+                <div>
+                  <p className="text-[13px] text-muted-foreground">Dépenses enregistrées</p>
+                  <p className="num mt-1 text-[26px] font-medium leading-tight tracking-tight">{fmtFCFA(a.expensesEngaged)}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {a.expensesCount} dépense{a.expensesCount > 1 ? "s" : ""} · <Delta value={a.spentDelta} label="de dépenses payées vs période précédente" neutral />
+                  </p>
+                </div>
+                <div>
+                  <div className="flex h-3 overflow-hidden rounded-[4px] bg-secondary" role="img" aria-label={`Sur ${fmtFCFA(a.expensesEngaged)} de dépenses, ${fmtFCFA(paidOnExpenses)} déjà payés et ${fmtFCFA(a.expensesOutstanding)} restant à payer`}>
+                    <span className="h-full rounded-l-[4px]" style={{ width: `${a.expensesEngaged > 0 ? (paidOnExpenses / a.expensesEngaged) * 100 : 0}%`, background: COLORS.out }} />
+                    <span className="ml-[2px] h-full rounded-r-[4px] bg-[#bccde7]" style={{ width: `${a.expensesEngaged > 0 ? (a.expensesOutstanding / a.expensesEngaged) * 100 : 0}%` }} />
+                  </div>
+                  <dl className="mt-3 grid grid-cols-2 gap-4 text-[13px]">
+                    <div>
+                      <dt className="flex items-center gap-1.5 text-muted-foreground"><span className="size-2 rounded-sm" style={{ background: COLORS.out }} aria-hidden /> Déjà payé</dt>
+                      <dd className="num mt-0.5 font-medium">{fmtFCFA(paidOnExpenses)}</dd>
+                    </div>
+                    <div>
+                      <dt className="flex items-center gap-1.5 text-muted-foreground"><span className="size-2 rounded-sm bg-[#bccde7]" aria-hidden /> Reste à payer</dt>
+                      <dd className="num mt-0.5 font-medium">{fmtFCFA(a.expensesOutstanding)}</dd>
+                    </div>
+                  </dl>
+                </div>
+              </div>
+            </Panel>
 
-      {/* Comparaison */}
-      <Panel className="mt-5" title="Comparer des logements" description="Mettez côte à côte les performances de deux ou trois logements sur la même période.">
-        <Compare analytics={a} picks={picks} onToggle={(id) => setCmp(togglePick(picks, id))} />
-      </Panel>
+            <section aria-label="Indicateurs de dépenses" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <KpiTile label="À payer aux prestataires" value={fmtFCFA(a.payablesTotal)} sub={`${a.payablesCount} dépense${a.payablesCount > 1 ? "s" : ""} non soldée${a.payablesCount > 1 ? "s" : ""}, toutes périodes`} />
+              <KpiTile label="Dépense moyenne" value={a.expensesCount ? fmtFCFA(a.expensesEngaged / a.expensesCount) : "—"} sub="Sur les dépenses de la période" />
+              <KpiTile label="Dépenses payées / encaissé" value={a.collected > 0 ? fmtPct(a.expensesPaid / a.collected) : "—"} sub="Part des encaissements absorbée" hint="Dépenses payées dans la période, rapportées aux encaissements de la période." />
+            </section>
 
-      {/* Dernières factures + activité / à traiter */}
-      <div className="mt-5 grid gap-5 lg:grid-cols-2">
-        <Panel
-          title="Dernières factures"
-          actions={
-            <Link href="/factures" className="inline-flex items-center gap-1 text-[13px] font-medium text-primary hover:underline">
-              Tout voir <ArrowRight className="size-3.5" aria-hidden />
-            </Link>
-          }
-          bodyClassName="p-0 sm:p-0"
-        >
-          {recent.length === 0 ? (
-            <p className="p-5 text-sm text-muted-foreground">Aucune facture émise.</p>
-          ) : (
-            <ul className="divide-y">
-              {recent.map((i) => {
-                const f = figs.get(i.id)!
-                return (
-                  <li key={i.id}>
-                    <Link href={`/factures/${i.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-secondary/50 sm:px-5">
-                      <span className="min-w-0">
-                        <span className="num block text-[13px] font-medium">{i.number}</span>
-                        <span className="block truncate text-xs text-muted-foreground">
-                          {i.snapshot.client} · {i.snapshot.propertyName}
-                        </span>
-                      </span>
-                      <span className="flex shrink-0 flex-col items-end gap-1">
-                        <span className="num text-[13px]">{fmtFCFA(f.total)}</span>
-                        <StatusBadge status={f.status} />
-                      </span>
-                    </Link>
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </Panel>
+            <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px] 2xl:grid-cols-[minmax(0,1fr)_400px]">
+              <Panel title="Dépenses enregistrées et payées" description={`Par ${a.granularity === "mois" ? "mois" : "semaine"}. Les dépenses suivent leur date, les règlements la date du paiement.`}>
+                <div className="mb-3">
+                  <Legend
+                    items={[
+                      { label: "Enregistrées", color: COLORS.billed },
+                      { label: "Payées", color: COLORS.out },
+                    ]}
+                  />
+                </div>
+                <ExpenseChart buckets={a.buckets} />
+              </Panel>
+              <Panel title="Répartition par catégorie" description={`${fmtFCFA(a.expensesEngaged)} engagés sur la période`}>
+                <CategoryBreakdown rows={a.categories} />
+              </Panel>
+            </div>
 
-        {owner ? (
-          <Panel title="Activité du démarcheur" description="Les opérations saisies, de la plus récente à la plus ancienne" bodyClassName="p-0 sm:p-0">
-            <ul className="divide-y">
-              {activity.map((x, idx) => (
-                <li key={idx}>
-                  <Link href={x.href} className="flex items-start justify-between gap-3 px-4 py-3 hover:bg-secondary/50 sm:px-5">
-                    <span className="min-w-0">
-                      <span className="block truncate text-[13px]">{x.text}</span>
-                      <span className="block text-xs text-muted-foreground">
-                        {fmtDayMonth(isoDay(x.at))} · par le {ROLE_LABEL[x.by].toLowerCase()}
-                      </span>
-                    </span>
-                    <span className="num shrink-0 text-[13px] text-muted-foreground">{fmtFCFA(x.amount)}</span>
+            <div className="grid gap-5 lg:grid-cols-2">
+              <Panel
+                title="Dépenses à régler"
+                description="Les plus anciennes d'abord"
+                actions={
+                  <Link href="/depenses" className="inline-flex items-center gap-1 text-[13px] font-medium text-primary hover:underline">
+                    Tout voir <ArrowRight className="size-3.5" aria-hidden />
                   </Link>
+                }
+                bodyClassName="p-0 sm:p-0"
+              >
+                {toPay.length === 0 ? (
+                  <p className="p-5 text-sm text-muted-foreground">Toutes les dépenses sont réglées.</p>
+                ) : (
+                  <ul className="divide-y">
+                    {toPay.map((e) => {
+                      const f = efigs.get(e.id)!
+                      return (
+                        <li key={e.id}>
+                          <Link href={`/depenses/${e.id}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-secondary/50 sm:px-5">
+                            <span className="min-w-0">
+                              <span className="block truncate text-[13px] font-medium">{e.label}</span>
+                              <span className="block truncate text-xs text-muted-foreground">
+                                {state.properties.find((p) => p.id === e.propertyId)?.name} · {fmtDayMonth(e.date)}
+                              </span>
+                            </span>
+                            <span className="flex shrink-0 flex-col items-end gap-1">
+                              <span className="num text-[13px]">Reste {fmtFCFA(f.balance)}</span>
+                              <ExpenseStatusBadge status={f.status} />
+                            </span>
+                          </Link>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
+              </Panel>
+              <Insights items={insightsOf("depenses")} />
+            </div>
+          </div>
+        )}
+
+        {tab === "logements" && (
+          <div className="space-y-5">
+            <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-3 xl:grid-cols-6">
+              {[
+                { label: "Logements", value: String(parc.total) },
+                { label: "Occupés aujourd'hui", value: String(parc.occupied) },
+                { label: "Disponibles", value: String(parc.available) },
+                { label: "Locations en cours", value: String(parc.inProgress) },
+                { label: "Taux d'occupation", value: fmtPct(a.occupancy), sub: `${a.occupiedNights} nuits sur ${a.availableNights}` },
+                { label: "Encaissé par nuit occupée", value: a.occupiedNights > 0 ? fmtFCFA(a.collected / a.occupiedNights) : "—" },
+              ].map((x) => (
+                <li key={x.label} className="bg-card px-4 py-3">
+                  <p className="text-xs text-muted-foreground">{x.label}</p>
+                  <p className="num mt-0.5 text-xl font-medium">{x.value}</p>
+                  {x.sub && <p className="text-xs text-muted-foreground">{x.sub}</p>}
                 </li>
               ))}
             </ul>
-          </Panel>
-        ) : (
-          <Panel title="À traiter" description="Vos prochaines actions" bodyClassName="p-0 sm:p-0">
-            <ul className="divide-y text-[13px]">
-              <Todo href="/locations" label="Locations à facturer" value={parc.toInvoice} hint="Séjours commencés sans facture" />
-              <Todo href="/depenses" label="Dépenses à payer" value={a.payablesCount} hint={a.payablesCount ? `${fmtFCFA(a.payablesTotal)} à régler` : "Tout est réglé"} />
-              <Todo href="/factures" label="Factures en retard" value={a.overdueCount} hint={a.overdueCount ? `${fmtFCFA(a.overdueAmount)} à relancer` : "Aucune échéance dépassée"} />
-              <Todo
-                href="/locations"
-                label="Arrivées aujourd'hui"
-                value={state.rentals.filter((r) => r.start === today && (!propertyId || r.propertyId === propertyId)).length}
-                hint={fmtDate(today)}
-              />
-              <Todo
-                href="/locations"
-                label="Départs dans les 3 jours"
-                value={state.rentals.filter((r) => r.end > today && r.end <= addDays(today, 3) && (!propertyId || r.propertyId === propertyId)).length}
-                hint="Prévoir le nettoyage"
-              />
-            </ul>
-          </Panel>
+
+            <Panel title="Classement des logements" description="Facturé, encaissé, dépenses et solde des flux (encaissé − dépenses payées). Cliquez sur un logement pour l'explorer.">
+              <Ranking rows={a.rows} onSelect={setOpenId} />
+            </Panel>
+
+            <Panel title="Comparer des logements" description="Mettez côte à côte les performances de deux ou trois logements sur la même période.">
+              <Compare analytics={a} picks={picks} onToggle={(id) => setCmp(togglePick(picks, id))} />
+            </Panel>
+
+            {insightsOf("logements").length > 0 && <Insights items={insightsOf("logements")} />}
+          </div>
         )}
       </div>
 
       <PropertySheet id={openId} onClose={() => setOpenId(null)} analytics={a} state={state} />
     </>
+  )
+}
+
+function Insights({ items }: { items: Insight[] }) {
+  return (
+    <Panel title="Points d'attention" description="Déduits des chiffres de la période">
+      {items.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Rien de particulier à signaler sur cette période.</p>
+      ) : (
+        <ul className="space-y-3.5">
+          {items.map((i, idx) => {
+            const Icon = i.tone === "warn" ? TriangleAlert : i.tone === "good" ? TrendingUp : Info
+            return (
+              <li key={idx} className="flex gap-2.5 text-[13px] leading-snug">
+                <Icon className={cn("mt-0.5 size-4 shrink-0", i.tone === "warn" ? "text-[#96600c]" : i.tone === "good" ? "text-primary" : "text-muted-foreground")} aria-hidden />
+                <span>{i.text}</span>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </Panel>
+  )
+}
+
+function Figure({ label, color, value, note, hint, negative, warn }: { label: string; color: string; value: string; note: React.ReactNode; hint: string; negative?: boolean; warn?: boolean }) {
+  return (
+    <div className="p-4 sm:p-5" title={hint}>
+      <p className="flex items-center gap-2 text-[13px] text-muted-foreground">
+        <span className="size-2 rounded-sm" style={{ background: color }} aria-hidden /> {label}
+      </p>
+      <p className={cn("num mt-2 text-[18px] font-medium leading-tight tracking-tight min-[430px]:text-[22px] sm:text-[24px]", negative && "text-[#8f2a22]")}>{value}</p>
+      <div className={cn("mt-1 text-xs", warn ? "text-[#8f2a22]" : "text-muted-foreground")}>{note}</div>
+    </div>
   )
 }
 
@@ -479,35 +627,5 @@ function Todo({ href, label, value, hint }: { href: string; label: string; value
         <span className={cn("num text-lg font-medium", value > 0 ? "text-foreground" : "text-muted-foreground")}>{value}</span>
       </Link>
     </li>
-  )
-}
-
-function Block({ title, color, mainLabel, main, hint, extra, children }: { title: string; color: string; mainLabel: string; main: string; hint: string; extra?: ReactNode; children: ReactNode }) {
-  return (
-    <div className="flex flex-col p-4 sm:p-5">
-      <p className="flex items-center gap-2 text-[13px] font-medium">
-        <span className="size-2 rounded-sm" style={{ background: color }} aria-hidden /> {title}
-      </p>
-      <p className="mt-3 text-[13px] text-muted-foreground" title={hint}>
-        {mainLabel}
-      </p>
-      <p className="num mt-1 text-[26px] font-medium leading-tight tracking-tight">{main}</p>
-      <div className="mt-1 min-h-4">{extra}</div>
-      <div className="mt-4 space-y-3 border-t pt-3">{children}</div>
-    </div>
-  )
-}
-
-function Line({ label, value, note, dot, warn }: { label: string; value: string; note: string; dot: string; warn?: boolean }) {
-  return (
-    <div className="flex items-start justify-between gap-3 text-[13px]">
-      <div className="min-w-0">
-        <p className="flex items-center gap-1.5 text-muted-foreground">
-          <span className="size-2 shrink-0 rounded-sm" style={{ background: dot }} aria-hidden /> {label}
-        </p>
-        <p className={cn("ml-3.5 text-xs", warn ? "text-[#8f2a22]" : "text-muted-foreground")}>{note}</p>
-      </div>
-      <span className="num shrink-0 font-medium">{value}</span>
-    </div>
   )
 }

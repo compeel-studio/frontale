@@ -94,6 +94,7 @@ export interface Aging {
 }
 
 export interface Insight {
+  topic: "revenus" | "depenses" | "logements"
   tone: "good" | "warn" | "info"
   text: string
 }
@@ -340,10 +341,11 @@ export function computeAnalytics(data: AppData, period: Period, propertyIds: str
   const insights: Insight[] = []
   const top = rows[0]
   if (top && collected > 0 && props.length > 1) {
-    insights.push({ tone: "good", text: `${top.property.name} génère ${fmtPct(top.share)} des encaissements de la période (${fmtFCFA(top.collected)}).` })
+    insights.push({ topic: "logements", tone: "good", text: `${top.property.name} génère ${fmtPct(top.share)} des encaissements de la période (${fmtFCFA(top.collected)}).` })
   }
   if (overdueCount > 0) {
     insights.push({
+      topic: "revenus",
       tone: "warn",
       text: `${overdueCount} facture${overdueCount > 1 ? "s" : ""} en retard pour ${fmtFCFA(overdueAmount)}, la plus ancienne depuis ${oldestOverdue} jours.`,
     })
@@ -351,32 +353,33 @@ export function computeAnalytics(data: AppData, period: Period, propertyIds: str
   if (collectedDelta !== null) {
     const up = collectedDelta >= 0
     insights.push({
+      topic: "revenus",
       tone: up ? "good" : "warn",
       text: `Les encaissements sont en ${up ? "hausse" : "baisse"} de ${fmtPct(Math.abs(collectedDelta))} par rapport à la période précédente.`,
     })
   }
   const net = collected - expensesPaid
   if (net < 0 && (collected > 0 || expensesPaid > 0)) {
-    insights.push({ tone: "warn", text: `Les dépenses payées dépassent les encaissements de ${fmtFCFA(-net)} sur la période.` })
+    insights.push({ topic: "depenses", tone: "warn", text: `Les dépenses payées dépassent les encaissements de ${fmtFCFA(-net)} sur la période.` })
   }
   const costly = [...rows].sort((x, y) => y.expensesPaid - x.expensesPaid)[0]
   if (costly && costly.expensesPaid > 0 && props.length > 1 && expensesPaid > 0) {
-    insights.push({ tone: "info", text: `${costly.property.name} supporte le plus de dépenses payées : ${fmtFCFA(costly.expensesPaid)} (${fmtPct(costly.expensesPaid / expensesPaid)} du total).` })
+    insights.push({ topic: "logements", tone: "info", text: `${costly.property.name} supporte le plus de dépenses payées : ${fmtFCFA(costly.expensesPaid)} (${fmtPct(costly.expensesPaid / expensesPaid)} du total).` })
   }
   if (categories[0] && expensesEngaged > 0) {
-    insights.push({ tone: "info", text: `${categories[0].label} est la première catégorie de dépenses (${fmtPct(categories[0].share)} du montant engagé).` })
+    insights.push({ topic: "depenses", tone: "info", text: `${categories[0].label} est la première catégorie de dépenses (${fmtPct(categories[0].share)} du montant engagé).` })
   }
   if (payablesCount > 0) {
-    insights.push({ tone: "warn", text: `${payablesCount} dépense${payablesCount > 1 ? "s" : ""} restent à payer pour ${fmtFCFA(payablesTotal)}, toutes périodes.` })
+    insights.push({ topic: "depenses", tone: "warn", text: `${payablesCount} dépense${payablesCount > 1 ? "s" : ""} restent à payer pour ${fmtFCFA(payablesTotal)}, toutes périodes.` })
   }
   if (granularity === "mois" && buckets.length > 1) {
     const best = [...buckets].sort((a, b) => b.collected - a.collected)[0]
-    if (best.collected > 0) insights.push({ tone: "info", text: `Meilleur mois d'encaissement : ${best.longLabel} (${fmtFCFA(best.collected)}).` })
+    if (best.collected > 0) insights.push({ topic: "revenus", tone: "info", text: `Meilleur mois d'encaissement : ${best.longLabel} (${fmtFCFA(best.collected)}).` })
   }
   const idle = rows.filter((r) => r.occupancy < 0.3 && props.length > 1).sort((a, b) => a.occupancy - b.occupancy)[0]
-  if (idle) insights.push({ tone: "info", text: `${idle.property.name} n'est occupé que ${fmtPct(idle.occupancy)} du temps sur la période.` })
+  if (idle) insights.push({ topic: "logements", tone: "info", text: `${idle.property.name} n'est occupé que ${fmtPct(idle.occupancy)} du temps sur la période.` })
   if (!Number.isNaN(recovery) && recovery < 0.7 && billed > 0) {
-    insights.push({ tone: "warn", text: `Seulement ${fmtPct(recovery)} du montant facturé sur la période est encaissé à ce jour.` })
+    insights.push({ topic: "revenus", tone: "warn", text: `Seulement ${fmtPct(recovery)} du montant facturé sur la période est encaissé à ce jour.` })
   }
 
   return {
@@ -413,6 +416,6 @@ export function computeAnalytics(data: AppData, period: Period, propertyIds: str
     rows,
     buckets,
     aging,
-    insights: insights.slice(0, 5),
+    insights,
   }
 }
