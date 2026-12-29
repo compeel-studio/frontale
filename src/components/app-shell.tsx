@@ -1,5 +1,6 @@
 "use client"
 
+import { Monogram } from "@/components/monogram"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useState, type ReactNode } from "react"
@@ -30,13 +31,11 @@ function isActive(pathname: string, href: string) {
 
 function Logo() {
   return (
-    <Link href="/" className="flex items-center gap-2.5" aria-label="Frontale, accueil">
-      <span className="grid size-7 place-items-center rounded-md bg-primary text-primary-foreground">
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden>
-          <path d="M4 13V3h8M4 8h5.5" stroke="currentColor" strokeWidth="1.75" strokeLinecap="square" />
-        </svg>
+    <Link href="/" className="flex items-end text-primary" aria-label="Frontale, accueil">
+      <Monogram className="-mb-1 -mr-1.5 h-9 w-auto" />
+      <span className="pb-px text-[17px] font-medium tracking-tight text-foreground" aria-hidden>
+        rontale
       </span>
-      <span className="text-[17px] font-medium tracking-tight">Frontale</span>
     </Link>
   )
 }
