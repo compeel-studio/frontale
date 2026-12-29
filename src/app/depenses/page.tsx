@@ -52,7 +52,6 @@ export default function DepensesPage() {
     <>
       <PageHeader
         title="Dépenses"
-        description="Ce que coûtent vos logements : charges, entretien, équipements. Une dépense peut être enregistrée avant d'être réglée, puis payée en plusieurs fois."
         actions={
           <Button onClick={() => setOpen(true)}>
             <Plus aria-hidden /> Enregistrer une dépense
@@ -86,7 +85,7 @@ export default function DepensesPage() {
         <div className="flex flex-col gap-2 sm:flex-row">
           <div className="relative sm:w-64">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un libellé" aria-label="Rechercher une dépense" className="h-9 pl-8" />
+            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un libellé" aria-label="Rechercher une dépense" className="h-10 pl-9" />
           </div>
           <NativeSelect value={propertyId} onChange={(e) => setPropertyId(e.target.value)} aria-label="Filtrer par logement" className="sm:w-64">
             <option value="">Tous les logements</option>
@@ -118,7 +117,6 @@ export default function DepensesPage() {
                 <TableHead className="pl-4">Dépense</TableHead>
                 <TableHead className="hidden md:table-cell">Date</TableHead>
                 <TableHead className="text-right">Montant</TableHead>
-                <TableHead className="hidden text-right lg:table-cell">Payé</TableHead>
                 <TableHead className="hidden text-right sm:table-cell">Reste</TableHead>
                 <TableHead className="pr-4 text-right">Statut</TableHead>
               </TableRow>
@@ -138,7 +136,6 @@ export default function DepensesPage() {
                   </TableCell>
                   <TableCell className="num hidden md:table-cell">{fmtDate(e.date)}</TableCell>
                   <TableCell className="num text-right">{fmtFCFA(f.total)}</TableCell>
-                  <TableCell className="num hidden text-right lg:table-cell">{fmtFCFA(f.paid)}</TableCell>
                   <TableCell className={cn("num hidden text-right sm:table-cell", f.balance > 0 && "font-medium")}>{fmtFCFA(f.balance)}</TableCell>
                   <TableCell className="pr-4 text-right">
                     <ExpenseStatusBadge status={f.status} className="max-sm:max-w-[92px] max-sm:whitespace-normal max-sm:text-left" />

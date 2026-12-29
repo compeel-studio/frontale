@@ -176,7 +176,7 @@ function Form({ properties, today, defaultPropertyId, onDone, onCreated }: { pro
 
       <Field label="Justificatif (facultatif)" htmlFor="x-file" error={show("file")}>
         {file ? (
-          <div className="flex items-center justify-between gap-2 rounded-lg border bg-background px-3 py-2 text-[13px]">
+          <div className="flex items-center justify-between gap-2 rounded-lg border bg-background px-3 py-2 text-[14px]">
             <span className="flex min-w-0 items-center gap-2">
               <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden />
               <span className="truncate">{file.name}</span>
@@ -186,7 +186,7 @@ function Form({ properties, today, defaultPropertyId, onDone, onCreated }: { pro
             </Button>
           </div>
         ) : (
-          <label htmlFor="x-file" className="flex cursor-pointer items-center gap-2 rounded-lg border border-dashed px-3 py-2.5 text-[13px] text-muted-foreground transition-colors hover:bg-secondary/50 hover:text-foreground">
+          <label htmlFor="x-file" className="flex cursor-pointer items-center gap-2 rounded-lg border border-dashed px-3 py-2.5 text-[14px] text-muted-foreground transition-colors hover:bg-secondary/50 hover:text-foreground">
             <Paperclip className="size-4" aria-hidden /> Joindre une photo de reçu, une facture ou un PDF
           </label>
         )}

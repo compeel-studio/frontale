@@ -38,7 +38,7 @@ export default function DepenseDetailPage() {
 
   return (
     <>
-      <Link href="/depenses" className="mb-3 inline-flex items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground">
+      <Link href="/depenses" className="mb-3 inline-flex items-center gap-1 text-[14px] text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-3.5" aria-hidden /> Dépenses
       </Link>
       <PageHeader
@@ -77,14 +77,14 @@ export default function DepenseDetailPage() {
             <div className="mt-4 h-2 overflow-hidden rounded-full bg-secondary" role="img" aria-label={`${Math.round((f.paid / f.total) * 100)} % payé`}>
               <div className="h-full rounded-full bg-[#3d6db5]" style={{ width: `${Math.min(100, (f.paid / f.total) * 100)}%` }} />
             </div>
-            {expense.description && <p className="mt-4 text-[13px] text-muted-foreground">{expense.description}</p>}
+            {expense.description && <p className="mt-4 text-[14px] text-muted-foreground">{expense.description}</p>}
           </Panel>
 
-          <Panel title="Règlements" description="Le statut est calculé à partir de ces règlements.">
+          <Panel title="Règlements">
             {payments.length === 0 ? (
               <p className="text-sm text-muted-foreground">Aucun règlement enregistré : la dépense est non payée.</p>
             ) : (
-              <table className="w-full text-[13px]">
+              <table className="w-full text-[14px]">
                 <tbody>
                   {payments.map((p) => (
                     <tr key={p.id} className="border-b last:border-0">
@@ -118,7 +118,7 @@ export default function DepenseDetailPage() {
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={file.url} alt={`Justificatif : ${file.name}`} className="max-h-80 w-full rounded-lg border object-contain bg-background" />
                 ) : (
-                  <div className="flex items-center gap-2 rounded-lg border bg-background px-3 py-3 text-[13px]">
+                  <div className="flex items-center gap-2 rounded-lg border bg-background px-3 py-3 text-[14px]">
                     <FileText className="size-5 text-muted-foreground" aria-hidden /> <span className="truncate">{file.name}</span>
                   </div>
                 )}
@@ -136,7 +136,7 @@ export default function DepenseDetailPage() {
               Justificatif temporaire de démonstration : ni enregistré ni envoyé.
             </p>
           </Panel>
-          <Panel title="Historique" bodyClassName="text-[13px] text-muted-foreground">
+          <Panel title="Historique" bodyClassName="text-[14px] text-muted-foreground">
             Dépense enregistrée par le {ROLE_LABEL[expense.createdBy].toLowerCase()} le {fmtDate(isoDay(expense.createdAt))}.
           </Panel>
         </div>

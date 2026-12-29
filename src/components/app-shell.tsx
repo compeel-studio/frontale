@@ -33,16 +33,11 @@ function Logo() {
   return (
     <Link href="/" className="flex items-end text-primary" aria-label="Frontale, accueil">
       <Monogram className="-mb-1 -mr-1.5 h-9 w-auto" />
-      <span className="pb-px text-[17px] font-medium tracking-tight text-foreground" aria-hidden>
+      <span className="pb-px text-[19px] font-medium tracking-tight text-foreground" aria-hidden>
         rontale
       </span>
     </Link>
   )
-}
-
-const ROLE_BLURB: Record<Role, string> = {
-  proprietaire: "Vue complète du patrimoine, des factures et des encaissements. Gère aussi les accès au workspace.",
-  demarcheur: "Gère au quotidien les logements, locations, factures et paiements. Sans accès à l'administration du workspace.",
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -82,12 +77,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "group relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13.5px] transition-colors",
+                  "group relative flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-[14.5px] transition-colors",
                   active ? "bg-secondary font-medium text-foreground" : "text-muted-foreground hover:bg-secondary/70 hover:text-foreground",
                 )}
               >
                 {active && <span className="absolute inset-y-1.5 left-0 w-[3px] rounded-r bg-primary" aria-hidden />}
-                <item.icon className={cn("size-4", active ? "text-primary" : "")} aria-hidden />
+                <item.icon className={cn("size-[18px]", active ? "text-primary" : "")} aria-hidden />
                 {item.label}
               </Link>
             )
@@ -97,17 +92,16 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="mt-auto space-y-3">
           {state && (
             <div className="rounded-lg border bg-card p-3">
-              <p className="mb-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Rôle simulé</p>
+              <p className="mb-2 text-[12px] font-medium uppercase tracking-wide text-muted-foreground">Rôle simulé</p>
               <div className="flex items-center gap-2">
                 <span className="grid size-8 shrink-0 place-items-center rounded-full bg-secondary text-muted-foreground">
                   {state.role === "proprietaire" ? <ShieldCheck className="size-4" aria-hidden /> : <Briefcase className="size-4" aria-hidden />}
                 </span>
                 <div className="min-w-0">
-                  <p className="truncate text-[13px] font-medium">{state.role === "proprietaire" ? "Joël Amouzou" : "Séna Dosseh"}</p>
+                  <p className="truncate text-[14px] font-medium">{state.role === "proprietaire" ? "Joël Amouzou" : "Séna Dosseh"}</p>
                   <p className="text-xs text-muted-foreground">{ROLE_LABEL[state.role]}</p>
                 </div>
               </div>
-              <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{ROLE_BLURB[state.role]}</p>
             </div>
           )}
           <Button variant="ghost" size="sm" className="w-full justify-start text-muted-foreground" onClick={() => setConfirmReset(true)}>
@@ -156,7 +150,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <Link
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={cn("flex flex-col items-center gap-1 px-0.5 py-2.5 text-[10.5px]", active ? "font-medium text-primary" : "text-muted-foreground")}
+                  className={cn("flex flex-col items-center gap-1 px-0.5 py-2.5 text-[11.5px]", active ? "font-medium text-primary" : "text-muted-foreground")}
                 >
                   <item.icon className="size-[18px]" aria-hidden />
                   {item.short}

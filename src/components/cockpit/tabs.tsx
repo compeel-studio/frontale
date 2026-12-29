@@ -45,7 +45,7 @@ export function CockpitTabs<T extends string>({ tabs, value, onChange, idPrefix 
               onClick={() => onChange(t.value)}
               onKeyDown={(e) => onKey(e, i)}
               className={cn(
-                "relative whitespace-nowrap px-3 py-2.5 text-[13.5px] transition-colors focus-visible:rounded-md focus-visible:outline-2 focus-visible:outline-ring",
+                "relative whitespace-nowrap px-3.5 py-3 text-[15px] transition-colors focus-visible:rounded-md focus-visible:outline-2 focus-visible:outline-ring",
                 active ? "font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
               )}
             >

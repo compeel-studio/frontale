@@ -18,7 +18,7 @@ export function CategoryBreakdown({ rows }: { rows: CategoryRow[] }) {
       </ul>
       <ul className="space-y-3.5">
         {rows.map((r) => (
-          <li key={r.category} className="text-[13px]">
+          <li key={r.category} className="text-[14px]">
             <div className="flex items-baseline justify-between gap-3">
               <span className="font-medium">
                 {r.label} <span className="text-xs font-normal text-muted-foreground">{fmtPct(r.share)}</span>

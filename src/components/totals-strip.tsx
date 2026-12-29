@@ -19,11 +19,11 @@ export function TotalsStrip({ billed, collected, remaining, billedLabel = "Total
     <dl className="mb-4 grid grid-cols-1 divide-y rounded-xl border bg-card sm:grid-cols-3 sm:divide-x sm:divide-y-0">
       {items.map((i) => (
         <div key={i.label} className="px-4 py-3">
-          <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <dt className="flex items-center gap-1.5 text-[14px] text-muted-foreground">
             <span className={`size-2 rounded-sm ${i.dot}`} aria-hidden />
             {i.label}
           </dt>
-          <dd className="num mt-1 text-lg font-medium">{fmtFCFA(i.value)}</dd>
+          <dd className="num mt-1 text-[20px] font-medium sm:text-[24px]">{fmtFCFA(i.value)}</dd>
         </div>
       ))}
     </dl>

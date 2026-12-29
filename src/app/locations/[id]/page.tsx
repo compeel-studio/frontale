@@ -36,7 +36,7 @@ export default function LocationDetailPage() {
 
   return (
     <>
-      <Link href="/locations" className="mb-3 inline-flex items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground">
+      <Link href="/locations" className="mb-3 inline-flex items-center gap-1 text-[14px] text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-3.5" aria-hidden /> Locations
       </Link>
       <PageHeader

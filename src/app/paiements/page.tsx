@@ -6,7 +6,7 @@ import { Banknote, Plus } from "lucide-react"
 import { useApp } from "@/components/app-context"
 import { PaymentDialog } from "@/components/payment-dialog"
 import { TotalsStrip } from "@/components/totals-strip"
-import { EmptyState, NativeSelect, PageHeader, Pill } from "@/components/ui-kit"
+import { EmptyState, NativeSelect, PageHeader } from "@/components/ui-kit"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { fmtDate } from "@/lib/dates"
@@ -14,7 +14,7 @@ import { figuresIndex } from "@/lib/finance"
 import { fmtFCFA } from "@/lib/format"
 import { Pagination } from "@/components/pagination"
 import { usePagination } from "@/lib/use-pagination"
-import { METHOD_LABEL, ROLE_LABEL, type PaymentMethod } from "@/lib/types"
+import { METHOD_LABEL, type PaymentMethod } from "@/lib/types"
 
 export default function PaiementsPage() {
   const { state, today } = useApp()
@@ -37,7 +37,7 @@ export default function PaiementsPage() {
     <>
       <PageHeader
         title="Paiements"
-        description="Les paiements déclarés par le démarcheur ou le propriétaire. Seuls ces paiements comptent comme des encaissements : une facture émise n'est jamais un encaissement."
+        description="Seul un paiement enregistré compte comme un encaissement."
         actions={
           <Button onClick={() => setOpen(true)}>
             <Plus aria-hidden /> Enregistrer un paiement
@@ -67,7 +67,6 @@ export default function PaiementsPage() {
                 <TableHead className="pl-4">Date</TableHead>
                 <TableHead>Facture</TableHead>
                 <TableHead className="hidden md:table-cell">Mode</TableHead>
-                <TableHead className="hidden lg:table-cell">Saisi par</TableHead>
                 <TableHead className="pr-4 text-right">Montant</TableHead>
               </TableRow>
             </TableHeader>
@@ -88,9 +87,6 @@ export default function PaiementsPage() {
                       <p className="text-xs text-muted-foreground">{inv?.snapshot.client}{p.note ? ` · ${p.note}` : ""}</p>
                     </TableCell>
                     <TableCell className="hidden md:table-cell">{METHOD_LABEL[p.method]}</TableCell>
-                    <TableCell className="hidden lg:table-cell">
-                      <Pill tone={p.createdBy === "demarcheur" ? "neutral" : "green"}>{ROLE_LABEL[p.createdBy]}</Pill>
-                    </TableCell>
                     <TableCell className="num pr-4 text-right font-medium">{fmtFCFA(p.amount)}</TableCell>
                   </TableRow>
                 )

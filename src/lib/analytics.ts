@@ -1,6 +1,5 @@
 import { addDays, addMonths, diffDays, endOfMonth, fmtDayMonth, monthLong, monthShort, startOfMonth } from "./dates"
 import { expenseFiguresIndex, figuresIndex, isOverdue } from "./finance"
-import { fmtFCFA, fmtPct } from "./format"
 import { CATEGORY_LABEL, type AppData, type ExpenseCategory, type Property } from "./types"
 
 /** Tous les chiffres du cockpit sont dérivés de AppData : propriétés, locations, factures, paiements. */
@@ -86,18 +85,6 @@ export interface CategoryRow {
   share: number
 }
 
-export interface Aging {
-  key: "avenir" | "1_15" | "16_30" | "30p"
-  label: string
-  amount: number
-  count: number
-}
-
-export interface Insight {
-  topic: "revenus" | "depenses" | "logements"
-  tone: "good" | "warn" | "info"
-  text: string
-}
 
 export interface Analytics {
   period: Period
@@ -106,23 +93,15 @@ export interface Analytics {
   billed: number
   collected: number
   outstanding: number // solde actuel des factures émises dans la période
-  recovery: number
   invoicesCount: number
   paymentsCount: number
-  avgInvoice: number
-  occupancy: number
-  occupiedNights: number
-  availableNights: number
-  avgPaymentDelay: number | null
   overdueAmount: number
   overdueCount: number
-  receivablesTotal: number // créances totales à ce jour, toutes périodes
   expensesEngaged: number
   expensesPaid: number
   expensesOutstanding: number // solde actuel des dépenses enregistrées dans la période
   expensesCount: number
   net: number // solde de trésorerie observé : encaissé - dépenses payées
-  result: number // résultat simplifié : facturé - dépenses enregistrées
   payablesTotal: number // reste à payer, toutes périodes
   payablesCount: number
   categories: CategoryRow[]
@@ -132,8 +111,6 @@ export interface Analytics {
   billedDelta: number | null
   rows: PropertyRow[]
   buckets: Bucket[]
-  aging: Aging[]
-  insights: Insight[]
 }
 
 function overlapNights(rStart: string, rEnd: string, p: Period): number {
@@ -185,8 +162,6 @@ export function computeAnalytics(data: AppData, period: Period, propertyIds: str
   const billed = periodInvoices.reduce((s, i) => s + i.snapshot.total, 0)
   const collected = periodPayments.reduce((s, p) => s + p.amount, 0)
   const outstanding = periodInvoices.reduce((s, i) => s + figs.get(i.id)!.balance, 0)
-  const paidOnPeriodInvoices = periodInvoices.reduce((s, i) => s + figs.get(i.id)!.paid, 0)
-  const recovery = billed > 0 ? paidOnPeriodInvoices / billed : NaN
 
   for (const i of periodInvoices) {
     const b = bucketFor(i.issuedAt)
@@ -254,8 +229,6 @@ export function computeAnalytics(data: AppData, period: Period, propertyIds: str
       staysBy.set(r.propertyId, (staysBy.get(r.propertyId) ?? 0) + 1)
     }
   }
-  const availableNights = props.length * days
-  const occupiedNights = [...nightsBy.values()].reduce((s, n) => s + n, 0)
 
   // Lignes par logement
   const rows: PropertyRow[] = props.map((property) => {
@@ -302,85 +275,19 @@ export function computeAnalytics(data: AppData, period: Period, propertyIds: str
   const spentDelta = comparable && prevSpent > 0 ? (expensesPaid - prevSpent) / prevSpent : null
   const billedDelta = comparable && prevBilled > 0 ? (billed - prevBilled) / prevBilled : null
 
-  // Balance âgée : toutes les factures non soldées à ce jour
-  const aging: Aging[] = [
-    { key: "avenir", label: "Non échu", amount: 0, count: 0 },
-    { key: "1_15", label: "1 à 15 j", amount: 0, count: 0 },
-    { key: "16_30", label: "16 à 30 j", amount: 0, count: 0 },
-    { key: "30p", label: "Plus de 30 j", amount: 0, count: 0 },
-  ]
+  // Factures en retard : toutes les factures non soldées à ce jour
   let overdueAmount = 0
   let overdueCount = 0
-  let oldestOverdue = 0
-  let receivablesTotal = 0
   for (const i of invoices) {
     const f = figs.get(i.id)!
     if (f.balance <= 0) continue
-    receivablesTotal += f.balance
-    const late = diffDays(i.dueAt, today)
-    const slot = late <= 0 ? aging[0] : late <= 15 ? aging[1] : late <= 30 ? aging[2] : aging[3]
-    slot.amount += f.balance
-    slot.count++
     if (isOverdue(i, f, today)) {
       overdueAmount += f.balance
       overdueCount++
-      oldestOverdue = Math.max(oldestOverdue, late)
     }
   }
 
-  // Délai moyen d'encaissement : factures émises dans la période et soldées
-  const delays: number[] = []
-  for (const i of periodInvoices) {
-    if (figs.get(i.id)!.balance > 0) continue
-    const last = payments.filter((p) => p.invoiceId === i.id).map((p) => p.date).sort().pop()
-    if (last) delays.push(Math.max(0, diffDays(i.issuedAt, last)))
-  }
-  const avgPaymentDelay = delays.length ? delays.reduce((s, d) => s + d, 0) / delays.length : null
-
-  // Points d'attention : uniquement dérivés des chiffres ci-dessus
-  const insights: Insight[] = []
-  const top = rows[0]
-  if (top && collected > 0 && props.length > 1) {
-    insights.push({ topic: "logements", tone: "good", text: `${top.property.name} génère ${fmtPct(top.share)} des encaissements de la période (${fmtFCFA(top.collected)}).` })
-  }
-  if (overdueCount > 0) {
-    insights.push({
-      topic: "revenus",
-      tone: "warn",
-      text: `${overdueCount} facture${overdueCount > 1 ? "s" : ""} en retard pour ${fmtFCFA(overdueAmount)}, la plus ancienne depuis ${oldestOverdue} jours.`,
-    })
-  }
-  if (collectedDelta !== null) {
-    const up = collectedDelta >= 0
-    insights.push({
-      topic: "revenus",
-      tone: up ? "good" : "warn",
-      text: `Les encaissements sont en ${up ? "hausse" : "baisse"} de ${fmtPct(Math.abs(collectedDelta))} par rapport à la période précédente.`,
-    })
-  }
   const net = collected - expensesPaid
-  if (net < 0 && (collected > 0 || expensesPaid > 0)) {
-    insights.push({ topic: "depenses", tone: "warn", text: `Les dépenses payées dépassent les encaissements de ${fmtFCFA(-net)} sur la période.` })
-  }
-  const costly = [...rows].sort((x, y) => y.expensesPaid - x.expensesPaid)[0]
-  if (costly && costly.expensesPaid > 0 && props.length > 1 && expensesPaid > 0) {
-    insights.push({ topic: "logements", tone: "info", text: `${costly.property.name} supporte le plus de dépenses payées : ${fmtFCFA(costly.expensesPaid)} (${fmtPct(costly.expensesPaid / expensesPaid)} du total).` })
-  }
-  if (categories[0] && expensesEngaged > 0) {
-    insights.push({ topic: "depenses", tone: "info", text: `${categories[0].label} est la première catégorie de dépenses (${fmtPct(categories[0].share)} du montant engagé).` })
-  }
-  if (payablesCount > 0) {
-    insights.push({ topic: "depenses", tone: "warn", text: `${payablesCount} dépense${payablesCount > 1 ? "s" : ""} restent à payer pour ${fmtFCFA(payablesTotal)}, toutes périodes.` })
-  }
-  if (granularity === "mois" && buckets.length > 1) {
-    const best = [...buckets].sort((a, b) => b.collected - a.collected)[0]
-    if (best.collected > 0) insights.push({ topic: "revenus", tone: "info", text: `Meilleur mois d'encaissement : ${best.longLabel} (${fmtFCFA(best.collected)}).` })
-  }
-  const idle = rows.filter((r) => r.occupancy < 0.3 && props.length > 1).sort((a, b) => a.occupancy - b.occupancy)[0]
-  if (idle) insights.push({ topic: "logements", tone: "info", text: `${idle.property.name} n'est occupé que ${fmtPct(idle.occupancy)} du temps sur la période.` })
-  if (!Number.isNaN(recovery) && recovery < 0.7 && billed > 0) {
-    insights.push({ topic: "revenus", tone: "warn", text: `Seulement ${fmtPct(recovery)} du montant facturé sur la période est encaissé à ce jour.` })
-  }
 
   return {
     period,
@@ -389,23 +296,15 @@ export function computeAnalytics(data: AppData, period: Period, propertyIds: str
     billed,
     collected,
     outstanding,
-    recovery,
     invoicesCount: periodInvoices.length,
     paymentsCount: periodPayments.length,
-    avgInvoice: periodInvoices.length ? billed / periodInvoices.length : 0,
-    occupancy: availableNights > 0 ? Math.min(1, occupiedNights / availableNights) : 0,
-    occupiedNights,
-    availableNights,
-    avgPaymentDelay,
     overdueAmount,
     overdueCount,
-    receivablesTotal,
     expensesEngaged,
     expensesPaid,
     expensesOutstanding,
     expensesCount: periodExpenses.length,
     net,
-    result: billed - expensesEngaged,
     payablesTotal,
     payablesCount,
     categories,
@@ -415,7 +314,5 @@ export function computeAnalytics(data: AppData, period: Period, propertyIds: str
     billedDelta,
     rows,
     buckets,
-    aging,
-    insights,
   }
 }

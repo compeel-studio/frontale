@@ -103,12 +103,12 @@ export function RentalForm() {
 
   return (
     <>
-      <Link href="/locations" className="mb-3 inline-flex items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground">
+      <Link href="/locations" className="mb-3 inline-flex items-center gap-1 text-[14px] text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-3.5" aria-hidden /> Locations
       </Link>
-      <PageHeader title="Nouvelle location" description="Choisissez le logement et les dates : la disponibilité et le montant sont calculés automatiquement." />
+      <PageHeader title="Nouvelle location" />
 
-      <div className="grid gap-5 lg:grid-cols-[1fr_340px] lg:items-start">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
         <form
           noValidate
           onSubmit={(e) => {
@@ -145,7 +145,7 @@ export function RentalForm() {
             {/* Disponibilité en direct */}
             <div className="mt-4" aria-live="polite">
               {property && datesOk && !conflict && (
-                <p className="flex items-start gap-2 rounded-lg bg-[#e3efe8] px-3 py-2 text-[13px] text-[#14553c]">
+                <p className="flex items-start gap-2 rounded-lg bg-[#e3efe8] px-3 py-2 text-[14px] text-[#14553c]">
                   <CircleCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
                   <span>
                     {property.name} est disponible du {fmtDateLong(start)} au {fmtDateLong(end)}.
@@ -153,7 +153,7 @@ export function RentalForm() {
                 </p>
               )}
               {property && datesOk && conflict && (
-                <div className="flex flex-col gap-2 rounded-lg bg-[#f4e1de] px-3 py-2 text-[13px] text-[#8f2a22]">
+                <div className="flex flex-col gap-2 rounded-lg bg-[#f4e1de] px-3 py-2 text-[14px] text-[#8f2a22]">
                   <p className="flex items-start gap-2">
                     <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
                     <span>
@@ -179,7 +179,7 @@ export function RentalForm() {
             </div>
           </Panel>
 
-          <Panel title="Tarif" description={property ? `Tarif de référence du logement : ${fmtFCFA(property.rate)} / ${UNIT_LABEL[property.unit]}` : "Choisissez d'abord un logement."}>
+          <Panel title="Tarif" description={property ? `Tarif de référence du logement : ${fmtFCFA(property.rate)} / ${UNIT_LABEL[property.unit]}` : undefined}>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Unité tarifaire" htmlFor="r-unit">
                 <div>
@@ -201,7 +201,7 @@ export function RentalForm() {
             </div>
 
             <div className="mt-4 rounded-lg border bg-background px-3 py-2.5">
-              <p className="text-[13px]">
+              <p className="text-[14px]">
                 Quantité facturée :{" "}
                 <strong className="num font-medium">
                   {datesOk ? `${calc.quantity} ${calc.quantity > 1 ? UNIT_PLURAL[unit] : UNIT_LABEL[unit]}` : "—"}
@@ -212,7 +212,7 @@ export function RentalForm() {
             </div>
           </Panel>
 
-          <Panel title="Suppléments" description="Frais facultatifs ajoutés au montant de la location.">
+          <Panel title="Suppléments">
             <div className="flex flex-wrap gap-2">
               {QUICK.map((l) => {
                 const on = supps.some((s) => s.label === l)
@@ -260,12 +260,12 @@ export function RentalForm() {
           </Panel>
 
           {formError && (
-            <p role="alert" className="flex items-center gap-2 rounded-lg bg-[#f4e1de] px-3 py-2 text-[13px] text-[#8f2a22]">
+            <p role="alert" className="flex items-center gap-2 rounded-lg bg-[#f4e1de] px-3 py-2 text-[14px] text-[#8f2a22]">
               <CircleAlert className="size-4" aria-hidden /> {formError}
             </p>
           )}
           {submitted && !valid && (
-            <p role="alert" className="flex items-center gap-2 rounded-lg bg-[#f4e1de] px-3 py-2 text-[13px] text-[#8f2a22]">
+            <p role="alert" className="flex items-center gap-2 rounded-lg bg-[#f4e1de] px-3 py-2 text-[14px] text-[#8f2a22]">
               <CircleAlert className="size-4 shrink-0" aria-hidden /> Corrigez les champs signalés pour continuer.
             </p>
           )}
@@ -283,20 +283,20 @@ export function RentalForm() {
         {/* Récapitulatif */}
         <aside className="lg:sticky lg:top-20">
           <Panel title="Récapitulatif" bodyClassName="space-y-3">
-            <dl className="space-y-2 text-[13px]">
+            <dl className="space-y-2 text-[14px]">
               <Row label="Logement" value={property?.name ?? "—"} />
               <Row label="Client" value={client.trim() || "—"} />
               <Row label="Séjour" value={datesOk ? `${fmtDate(start)} → ${fmtDate(end)}` : "—"} />
             </dl>
             <div className="border-t pt-3">
-              <div className="flex items-baseline justify-between gap-3 text-[13px]">
+              <div className="flex items-baseline justify-between gap-3 text-[14px]">
                 <span className="text-muted-foreground">
                   {datesOk && rate ? `${calc.quantity} × ${fmtNumber(rate)} FCFA` : "Location"}
                 </span>
                 <span className="num">{fmtFCFA(calc.baseAmount)}</span>
               </div>
               {cleanSupps.map((s) => (
-                <div key={s.id} className="mt-1.5 flex items-baseline justify-between gap-3 text-[13px]">
+                <div key={s.id} className="mt-1.5 flex items-baseline justify-between gap-3 text-[14px]">
                   <span className="truncate text-muted-foreground">{s.label}</span>
                   <span className="num">{fmtFCFA(s.amount)}</span>
                 </div>

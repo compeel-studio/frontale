@@ -44,7 +44,7 @@ export default function LogementsPage() {
     <>
       <PageHeader
         title="Logements"
-        description={`${items.length} logements · ${occupied} occupés · ${items.length - occupied} disponibles aujourd'hui. La disponibilité est calculée à partir des locations.`}
+        description={`${items.length} logements · ${occupied} occupés · ${items.length - occupied} disponibles aujourd'hui`}
         actions={
           <Button onClick={() => setDialog({ open: true, property: null })}>
             <Plus aria-hidden /> Ajouter un logement
@@ -65,7 +65,7 @@ export default function LogementsPage() {
         />
         <div className="relative sm:w-64">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un logement" aria-label="Rechercher un logement" className="h-9 pl-8" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un logement" aria-label="Rechercher un logement" className="h-10 pl-9" />
         </div>
       </div>
 
@@ -94,7 +94,7 @@ export default function LogementsPage() {
                 {fmtFCFA(p.rate)} <span className="text-sm font-normal text-muted-foreground">/ {UNIT_LABEL[p.unit]}</span>
               </p>
 
-              <p className="mt-2 min-h-10 text-[13px] leading-snug text-muted-foreground">
+              <p className="mt-2 min-h-10 text-[14px] leading-snug text-muted-foreground">
                 {a.occupied ? (
                   <>
                     Occupé par <span className="text-foreground">{a.current!.client}</span> jusqu&apos;au {fmtDateLong(a.current!.end)}.

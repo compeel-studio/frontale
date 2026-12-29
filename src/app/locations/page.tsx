@@ -5,7 +5,7 @@ import { useMemo, useState } from "react"
 import { CalendarRange, FilePlus2, Plus, Search } from "lucide-react"
 import { toast } from "sonner"
 import { useApp } from "@/components/app-context"
-import { EmptyState, NativeSelect, PageHeader, PhasePill, Segmented, StatusBadge } from "@/components/ui-kit"
+import { EmptyState, NativeSelect, PageHeader, Segmented, StatusBadge } from "@/components/ui-kit"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -52,7 +52,6 @@ export default function LocationsPage() {
     <>
       <PageHeader
         title="Locations"
-        description="Tous les séjours enregistrés, avec leur facture. Une location peut être facturée en un clic."
         actions={
           <Link href="/locations/nouvelle" className={cn(buttonVariants())}>
             <Plus aria-hidden /> Nouvelle location
@@ -78,7 +77,7 @@ export default function LocationsPage() {
         <div className="flex flex-col gap-2 sm:flex-row">
           <div className="relative sm:w-64">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un client" aria-label="Rechercher un client" className="h-9 pl-8" />
+            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un client" aria-label="Rechercher un client" className="h-10 pl-9" />
           </div>
           <NativeSelect value={propertyId} onChange={(e) => setPropertyId(e.target.value)} aria-label="Filtrer par logement" className="sm:w-64">
             <option value="">Tous les logements</option>
@@ -105,13 +104,12 @@ export default function LocationsPage() {
               <TableRow className="hover:bg-transparent">
                 <TableHead className="pl-4">Client et logement</TableHead>
                 <TableHead className="hidden sm:table-cell">Séjour</TableHead>
-                <TableHead className="hidden md:table-cell">État</TableHead>
                 <TableHead className="text-right">Total</TableHead>
                 <TableHead className="pr-4 text-right">Facture</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {pg.items.map(({ r, phase: ph, invoice }) => (
+              {pg.items.map(({ r, invoice }) => (
                 <TableRow key={r.id}>
                   <TableCell className="whitespace-normal pl-4">
                     <Link href={`/locations/${r.id}`} className="font-medium hover:underline">
@@ -123,15 +121,12 @@ export default function LocationsPage() {
                     </p>
                   </TableCell>
                   <TableCell className="hidden sm:table-cell">
-                    <p className="num text-[13px]">
+                    <p className="num text-[14px]">
                       {fmtDate(r.start)} → {fmtDate(r.end)}
                     </p>
                     <p className="text-xs text-muted-foreground">
                       {r.quantity} {r.quantity > 1 ? UNIT_PLURAL[r.unit] : UNIT_LABEL[r.unit]}
                     </p>
-                  </TableCell>
-                  <TableCell className="hidden md:table-cell">
-                    <PhasePill phase={ph} />
                   </TableCell>
                   <TableCell className="num text-right">{fmtFCFA(r.total)}</TableCell>
                   <TableCell className="pr-4 text-right">

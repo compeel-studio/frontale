@@ -37,7 +37,7 @@ export default function FactureDetailPage() {
   return (
     <>
       <div className="print:hidden">
-        <Link href="/factures" className="mb-3 inline-flex items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground">
+        <Link href="/factures" className="mb-3 inline-flex items-center gap-1 text-[14px] text-muted-foreground hover:text-foreground">
           <ArrowLeft className="size-3.5" aria-hidden /> Factures
         </Link>
         <PageHeader
@@ -68,7 +68,7 @@ export default function FactureDetailPage() {
           <header className="flex flex-wrap items-start justify-between gap-6">
             <div>
               <p className="text-lg font-medium tracking-tight">Patrimoine Joël Amouzou</p>
-              <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
+              <p className="mt-1 text-[14px] leading-relaxed text-muted-foreground">
                 Gestion locative
                 <br />
                 Lomé, Togo
@@ -77,12 +77,12 @@ export default function FactureDetailPage() {
             <div className="text-right">
               <p className="text-xs font-medium uppercase tracking-[0.12em] text-muted-foreground">Facture</p>
               <p className="num mt-1 text-lg font-medium">{invoice.number}</p>
-              <p className="num mt-1 text-[13px] text-muted-foreground">Émise le {fmtDateLong(invoice.issuedAt)}</p>
-              <p className="num text-[13px] text-muted-foreground">Échéance le {fmtDateLong(invoice.dueAt)}</p>
+              <p className="num mt-1 text-[14px] text-muted-foreground">Émise le {fmtDateLong(invoice.issuedAt)}</p>
+              <p className="num text-[14px] text-muted-foreground">Échéance le {fmtDateLong(invoice.dueAt)}</p>
             </div>
           </header>
 
-          <section className="mt-8 grid gap-6 border-y py-5 text-[13px] sm:grid-cols-2">
+          <section className="mt-8 grid gap-6 border-y py-5 text-[14px] sm:grid-cols-2">
             <div>
               <p className="text-xs uppercase tracking-wide text-muted-foreground">Client</p>
               <p className="mt-1 text-sm font-medium">{s.client}</p>
@@ -97,7 +97,7 @@ export default function FactureDetailPage() {
             </div>
           </section>
 
-          <table className="mt-6 w-full text-[13px]">
+          <table className="mt-6 w-full text-[14px]">
             <thead>
               <tr className="border-b text-left text-xs uppercase tracking-wide text-muted-foreground">
                 <th className="pb-2 font-medium">Désignation</th>
@@ -129,7 +129,7 @@ export default function FactureDetailPage() {
             </tbody>
           </table>
 
-          <dl className="ml-auto mt-5 w-full max-w-xs space-y-2 text-[13px]">
+          <dl className="ml-auto mt-5 w-full max-w-xs space-y-2 text-[14px]">
             <div className="flex items-baseline justify-between gap-4">
               <dt className="font-medium">Total facturé</dt>
               <dd className="num text-base font-medium">{fmtFCFA(s.total)}</dd>
@@ -147,9 +147,9 @@ export default function FactureDetailPage() {
           <section className="mt-8">
             <h2 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Paiements enregistrés</h2>
             {payments.length === 0 ? (
-              <p className="mt-2 text-[13px] text-muted-foreground">Aucun paiement enregistré à ce jour.</p>
+              <p className="mt-2 text-[14px] text-muted-foreground">Aucun paiement enregistré à ce jour.</p>
             ) : (
-              <table className="mt-2 w-full text-[13px]">
+              <table className="mt-2 w-full text-[14px]">
                 <tbody>
                   {payments.map((p) => (
                     <tr key={p.id} className="border-b last:border-0">
@@ -189,7 +189,7 @@ export default function FactureDetailPage() {
               </Button>
             )}
           </Panel>
-          <Panel title="Historique" bodyClassName="space-y-2 text-[13px]">
+          <Panel title="Historique" bodyClassName="space-y-2 text-[14px]">
             <p className="text-muted-foreground">Facture émise par le {ROLE_LABEL[invoice.createdBy].toLowerCase()} le {fmtDate(isoDay(invoice.createdAt))}.</p>
             {payments.map((p) => (
               <p key={p.id} className="text-muted-foreground">
@@ -210,7 +210,7 @@ export default function FactureDetailPage() {
 
 function Line({ label, value, dot, strong }: { label: string; value: string; dot: string; strong?: boolean }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 text-[13px]">
+    <div className="flex items-baseline justify-between gap-3 text-[14px]">
       <span className="flex items-center gap-1.5 text-muted-foreground">
         <span className={`size-2 rounded-sm ${dot}`} aria-hidden />
         {label}

@@ -36,7 +36,7 @@ export function PeriodFilter({
   return (
     <div className="mb-5 space-y-3 print:hidden">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="-mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0" role="radiogroup" aria-label="Période d'analyse">
+        <div className="-mx-4 min-w-0 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0" role="radiogroup" aria-label="Période d'analyse">
           <div className="inline-flex rounded-lg border bg-secondary/60 p-0.5">
             {items.map((i) => (
               <button
@@ -46,7 +46,7 @@ export function PeriodFilter({
                 aria-checked={preset === i.key}
                 onClick={() => onPreset(i.key)}
                 className={cn(
-                  "whitespace-nowrap rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+                  "whitespace-nowrap rounded-md px-3 py-1.5 text-[14px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring",
                   preset === i.key ? "bg-card text-foreground ring-1 ring-border" : "text-muted-foreground hover:text-foreground",
                 )}
               >
@@ -69,11 +69,11 @@ export function PeriodFilter({
         <div className="flex flex-wrap items-end gap-3 rounded-lg border bg-card p-3">
           <label className="space-y-1 text-xs text-muted-foreground">
             Du
-            <Input type="date" value={from} max={to || today} onChange={(e) => onFrom(e.target.value)} className="h-9 w-40 text-sm text-foreground" aria-invalid={!!error} />
+            <Input type="date" value={from} max={to || today} onChange={(e) => onFrom(e.target.value)} className="h-10 w-40 text-sm text-foreground" aria-invalid={!!error} />
           </label>
           <label className="space-y-1 text-xs text-muted-foreground">
             Au
-            <Input type="date" value={to} min={from} max={today} onChange={(e) => onTo(e.target.value)} className="h-9 w-40 text-sm text-foreground" aria-invalid={!!error} />
+            <Input type="date" value={to} min={from} max={today} onChange={(e) => onTo(e.target.value)} className="h-10 w-40 text-sm text-foreground" aria-invalid={!!error} />
           </label>
           {error && (
             <p role="alert" className="flex items-center gap-1 pb-2 text-xs text-destructive">

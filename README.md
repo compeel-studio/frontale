@@ -29,7 +29,7 @@ Les justificatifs (image ou PDF, 3 Mo max) restent uniquement en mémoire dans l
 
 ## Cockpit financier (tableau de bord)
 
-Quatre onglets partagent les mêmes filtres (période et logement) : **Vue d'ensemble** (encaissé, dépenses payées, solde des flux, reste à encaisser, évolution des flux, alertes), **Revenus** (facturation, recouvrement, créances), **Dépenses** (engagé, payé, reste à payer, catégories) et **Performance des logements** (classement, occupation, comparateur).
+Quatre onglets partagent les mêmes filtres (période et logement) : **Vue d'ensemble** (encaissé, dépenses payées, solde des flux, reste à encaisser, graphique des entrées et sorties, alertes), **Revenus** (facturé, encaissé, reste à encaisser, évolution), **Dépenses** (enregistrées, payées, reste à payer, répartition par catégorie) et **Performance des logements** (classement par encaissements avec dépenses payées et solde des flux).
 
 Toutes les valeurs sont calculées dans `src/lib/analytics.ts` à partir des logements, locations, factures et paiements.
 

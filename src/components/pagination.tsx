@@ -26,7 +26,7 @@ export function Pagination<T>({ p, noun = "résultats", className }: { p: P<T>; 
   }
 
   return (
-    <div ref={ref} className={cn("flex flex-col gap-3 px-1 py-3 text-[13px] sm:flex-row sm:items-center sm:justify-between", className)}>
+    <div ref={ref} className={cn("flex flex-col gap-3 px-1 py-3 text-[14px] sm:flex-row sm:items-center sm:justify-between", className)}>
       <p className="num text-muted-foreground" aria-live="polite">
         <span className="font-medium text-foreground">
           {p.from}–{p.to}
@@ -39,7 +39,7 @@ export function Pagination<T>({ p, noun = "résultats", className }: { p: P<T>; 
           <select
             value={p.size}
             onChange={(e) => p.setSize(Number(e.target.value))}
-            className="h-8 rounded-lg border border-input bg-card px-2 text-[13px] text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/25"
+            className="h-9 rounded-lg border border-input bg-card px-2 text-[14px] text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/25"
           >
             {PAGE_SIZES.map((n) => (
               <option key={n} value={n}>

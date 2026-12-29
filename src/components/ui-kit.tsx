@@ -10,8 +10,8 @@ export function PageHeader({ title, description, actions }: { title: string; des
   return (
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
-        <h1 className="text-xl font-medium tracking-tight text-foreground sm:text-[22px]">{title}</h1>
-        {description && <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{description}</p>}
+        <h1 className="text-[22px] font-medium tracking-tight text-foreground sm:text-[26px]">{title}</h1>
+        {description && <p className="mt-1.5 max-w-2xl text-[15px] text-muted-foreground">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -34,12 +34,12 @@ export function Panel({
   bodyClassName?: string
 }) {
   return (
-    <section className={cn("rounded-xl border bg-card", className)}>
+    <section className={cn("min-w-0 rounded-xl border bg-card", className)}>
       {(title || actions) && (
         <header className="flex flex-wrap items-start justify-between gap-3 px-4 pt-4 sm:px-5">
           <div className="min-w-0">
-            {title && <h2 className="text-sm font-medium text-foreground">{title}</h2>}
-            {description && <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>}
+            {title && <h2 className="text-[17px] font-medium text-foreground">{title}</h2>}
+            {description && <p className="mt-0.5 text-[14px] text-muted-foreground">{description}</p>}
           </div>
           {actions}
         </header>
@@ -118,7 +118,7 @@ export function Field({
 }) {
   return (
     <div className={cn("space-y-1.5", className)}>
-      <label htmlFor={htmlFor} className="block text-[13px] font-medium text-foreground">
+      <label htmlFor={htmlFor} className="block text-[14px] font-medium text-foreground">
         {label}
       </label>
       {children}
@@ -143,7 +143,7 @@ export const NativeSelect = forwardRef<HTMLSelectElement, SelectHTMLAttributes<H
       ref={ref}
       aria-invalid={invalid || undefined}
       className={cn(
-        "h-9 w-full appearance-none rounded-lg border border-input bg-card bg-[length:16px] bg-[right_0.6rem_center] bg-no-repeat py-1 pl-3 pr-8 text-sm outline-none transition-colors",
+        "h-10 w-full appearance-none rounded-lg border border-input bg-card bg-[length:16px] bg-[right_0.6rem_center] bg-no-repeat py-1 pl-3 pr-8 text-sm outline-none transition-colors",
         "bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2216%22 height=%2216%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23646b66%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22><path d=%22m6 9 6 6 6-6%22/></svg>')]",
         "focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/25 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/15",
         "disabled:cursor-not-allowed disabled:opacity-50",
@@ -179,8 +179,8 @@ export function Segmented<T extends string>({
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
           className={cn(
-            "rounded-md font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring",
-            size === "sm" ? "px-2.5 py-1 text-xs" : "px-3 py-1.5 text-[13px]",
+            "whitespace-nowrap rounded-md font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+            size === "sm" ? "px-2.5 py-1 text-xs" : "px-3 py-1.5 text-[14px]",
             value === o.value ? "bg-card text-foreground ring-1 ring-border" : "text-muted-foreground hover:text-foreground",
           )}
         >
