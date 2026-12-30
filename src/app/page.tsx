@@ -67,7 +67,7 @@ export default function DashboardPage() {
       <PageHeader
         title="Tableau de bord"
         actions={
-          <Link href="/locations/nouvelle" className={cn(buttonVariants())}>
+          <Link href="/locations/nouvelle" className={cn(buttonVariants(), "max-sm:hidden")}>
             <FilePlus2 aria-hidden /> Nouvelle location
           </Link>
         }
@@ -134,6 +134,7 @@ export default function DashboardPage() {
                 <FlowChart buckets={a.buckets} />
               </Panel>
 
+              <div className="space-y-6">
               <Panel title="À surveiller">
                 {alerts.length === 0 ? (
                   <p className="flex items-start gap-2 text-[16px] text-muted-foreground">
@@ -167,6 +168,7 @@ export default function DashboardPage() {
                   </ul>
                 )}
               </Panel>
+              </div>
             </div>
           </div>
         )}
@@ -226,11 +228,11 @@ function Figures({ children, cols = 4 }: { children: React.ReactNode; cols?: 3 |
 function Figure({ label, color, value, negative }: { label: string; color: string; value: string; negative?: boolean }) {
   const num = value.replace(/\s?FCFA$/, "")
   return (
-    <div className="bg-card px-6 py-5">
+    <div className="bg-card px-5 py-4 sm:px-6 sm:py-5">
       <p className="flex items-center gap-2 text-[16px] text-muted-foreground">
         <span className="size-2.5 rounded-sm" style={{ background: color }} aria-hidden /> {label}
       </p>
-      <p className={cn("num mt-1 whitespace-nowrap text-[32px] font-medium leading-tight tracking-tight xl:text-[36px]", negative && "text-[#8f2a22]")}>
+      <p className={cn("num mt-1 whitespace-nowrap text-[32px] font-medium leading-tight tracking-tight max-[359px]:text-[26px] xl:text-[36px]", negative && "text-[#8f2a22]")}>
         {num} <span className="text-[17px] font-normal text-muted-foreground">FCFA</span>
       </p>
     </div>

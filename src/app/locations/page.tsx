@@ -1,11 +1,12 @@
 "use client"
 
 import Link from "next/link"
-import { useMemo, useState } from "react"
+import { RevenueTabs } from "@/components/section-tabs"
+import { useEffect, useMemo, useState } from "react"
 import { CalendarRange, FilePlus2, Plus, Search } from "lucide-react"
 import { toast } from "sonner"
 import { useApp } from "@/components/app-context"
-import { EmptyState, NativeSelect, PageHeader, Segmented, StatusBadge } from "@/components/ui-kit"
+import { EmptyState, MobileRow, NativeSelect, PageHeader, Segmented, StatusBadge } from "@/components/ui-kit"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -24,6 +25,11 @@ export default function LocationsPage() {
   const { state, today } = useApp()
   const [phase, setPhase] = useState<Phase>("toutes")
   const [propertyId, setPropertyId] = useState("")
+  // Arrivée depuis la fiche d'un logement : ?logement=…
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("logement")
+    if (id) setPropertyId(id) // eslint-disable-line react-hooks/set-state-in-effect
+  }, [])
   const [q, setQ] = useState("")
 
   const figs = useMemo(() => figuresIndex(state), [state])
@@ -50,12 +56,15 @@ export default function LocationsPage() {
 
   return (
     <>
+      <RevenueTabs />
       <PageHeader
         title="Locations"
         actions={
+          <>
           <Link href="/locations/nouvelle" className={cn(buttonVariants())}>
             <Plus aria-hidden /> Nouvelle location
           </Link>
+          </>
         }
       />
 
@@ -77,7 +86,7 @@ export default function LocationsPage() {
         <div className="flex flex-col gap-2 sm:flex-row">
           <div className="relative sm:w-64">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un client" aria-label="Rechercher un client" className="h-10 pl-9" />
+            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un client" aria-label="Rechercher un client" className="pl-9" />
           </div>
           <NativeSelect value={propertyId} onChange={(e) => setPropertyId(e.target.value)} aria-label="Filtrer par logement" className="sm:w-64">
             <option value="">Tous les logements</option>
@@ -98,7 +107,36 @@ export default function LocationsPage() {
         />
       ) : (
         <div className="overflow-hidden rounded-xl border bg-card">
-          <Table>
+          <ul className="divide-y md:hidden">
+            {pg.items.map(({ r, invoice }) => (
+              <MobileRow
+                key={r.id}
+                title={<Link href={`/locations/${r.id}`}>{r.client}</Link>}
+                sub={<>{propName.get(r.propertyId)?.name}<br />{fmtDate(r.start)} → {fmtDate(r.end)}</>}
+                amount={fmtFCFA(r.total)}
+                aside={
+                  invoice ? (
+                    <Link href={`/factures/${invoice.id}`} aria-label={`Facture ${invoice.number}`} className="inline-flex min-h-[32px] items-center">
+                      <StatusBadge status={figs.get(invoice.id)!.status} />
+                    </Link>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        const res = createInvoice(r.id)
+                        if (res.ok) toast.success(`Facture ${res.value.number} générée`, { description: `${r.client} · ${fmtFCFA(r.total)}` })
+                        else toast.error(res.error)
+                      }}
+                    >
+                      <FilePlus2 aria-hidden /> Facturer
+                    </Button>
+                  )
+                }
+              />
+            ))}
+          </ul>
+          <Table className="max-md:hidden">
             <TableHeader>
               <TableRow className="hover:bg-transparent">
                 <TableHead>Client</TableHead>

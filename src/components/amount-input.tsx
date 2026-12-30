@@ -21,7 +21,7 @@ export const AmountInput = forwardRef<HTMLInputElement, Props>(function AmountIn
         inputMode="numeric"
         autoComplete="off"
         aria-invalid={invalid || undefined}
-        className={cn("num h-10 pr-14", className)}
+        className={cn("num pr-14", className)}
         value={value === null ? "" : fmtNumber(value)}
         onChange={(e) => {
           const digits = e.target.value.replace(/\D/g, "").slice(0, 10)

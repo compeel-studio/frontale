@@ -38,7 +38,7 @@ export default function DepenseDetailPage() {
 
   return (
     <>
-      <Link href="/depenses" className="mb-3 inline-flex items-center gap-1 text-[14px] text-muted-foreground hover:text-foreground">
+      <Link href="/depenses" className="mb-1 inline-flex min-h-[44px] items-center gap-1 text-[14px] text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-3.5" aria-hidden /> Dépenses
       </Link>
       <PageHeader

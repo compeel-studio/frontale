@@ -1,11 +1,13 @@
 "use client"
 
 import Link from "next/link"
+import { RevenueTabs } from "@/components/section-tabs"
+import { useRouter } from "next/navigation"
 import { useMemo, useState } from "react"
 import { Banknote, Plus } from "lucide-react"
 import { useApp } from "@/components/app-context"
 import { PaymentDialog } from "@/components/payment-dialog"
-import { EmptyState, NativeSelect, PageHeader } from "@/components/ui-kit"
+import { EmptyState, MobileRow, NativeSelect, PageHeader } from "@/components/ui-kit"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { fmtDate } from "@/lib/dates"
@@ -16,6 +18,7 @@ import { METHOD_LABEL, type PaymentMethod } from "@/lib/types"
 
 export default function PaiementsPage() {
   const { state, today } = useApp()
+  const router = useRouter()
   const [open, setOpen] = useState(false)
   const [method, setMethod] = useState<PaymentMethod | "">("")
   const invById = useMemo(() => new Map(state.invoices.map((i) => [i.id, i])), [state.invoices])
@@ -28,6 +31,7 @@ export default function PaiementsPage() {
 
   return (
     <>
+      <RevenueTabs />
       <PageHeader
         title="Paiements"
         actions={
@@ -52,7 +56,21 @@ export default function PaiementsPage() {
         <EmptyState icon={<Banknote />} title="Aucun paiement enregistré" action={<Button onClick={() => setOpen(true)}>Enregistrer un paiement</Button>} />
       ) : (
         <div className="overflow-hidden rounded-xl border bg-card">
-          <Table>
+          <ul className="divide-y md:hidden">
+            {pg.items.map((p) => {
+              const inv = invById.get(p.invoiceId)
+              return (
+                <MobileRow
+                  key={p.id}
+                  title={inv?.snapshot.client ?? "—"}
+                  sub={<>{fmtDate(p.date)} · {METHOD_LABEL[p.method]}{inv ? ` · ${inv.number}` : ""}</>}
+                  amount={fmtFCFA(p.amount)}
+                  onClick={inv ? () => router.push(`/factures/${inv.id}`) : undefined}
+                />
+              )
+            })}
+          </ul>
+          <Table className="max-md:hidden">
             <TableHeader>
               <TableRow className="hover:bg-transparent">
                 <TableHead>Date</TableHead>

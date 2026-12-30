@@ -6,6 +6,22 @@ import { cn } from "@/lib/utils"
 import { EXPENSE_STATUS_LABEL, STATUS_LABEL, type PaymentStatus } from "@/lib/types"
 import { CircleAlert, CircleCheck, CircleDashed, CircleDot } from "lucide-react"
 
+/** Ligne compacte pour les listes sur téléphone : titre, détail, montant, état. */
+export function MobileRow({ title, sub, amount, aside, onClick }: { title: ReactNode; sub?: ReactNode; amount?: ReactNode; aside?: ReactNode; onClick?: () => void }) {
+  return (
+    <li onClick={onClick} className={cn("flex min-h-[64px] items-center justify-between gap-3 px-4 py-3", onClick && "cursor-pointer active:bg-secondary/60")}>
+      <div className="min-w-0">
+        <div className="text-[16px] font-medium leading-snug">{title}</div>
+        {sub && <div className="mt-0.5 text-[14px] leading-snug text-muted-foreground">{sub}</div>}
+      </div>
+      <div className="flex shrink-0 flex-col items-end gap-1.5">
+        {amount && <div className="num text-[17px] font-medium">{amount}</div>}
+        {aside}
+      </div>
+    </li>
+  )
+}
+
 export function PageHeader({ title, description, actions }: { title: string; description?: ReactNode; actions?: ReactNode }) {
   return (
     <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -143,7 +159,7 @@ export const NativeSelect = forwardRef<HTMLSelectElement, SelectHTMLAttributes<H
       ref={ref}
       aria-invalid={invalid || undefined}
       className={cn(
-        "h-10 w-full appearance-none rounded-lg border border-input bg-card bg-[length:16px] bg-[right_0.6rem_center] bg-no-repeat py-1 pl-3 pr-8 text-sm outline-none transition-colors",
+        "h-11 w-full appearance-none sm:h-10 rounded-lg border border-input bg-card bg-[length:16px] bg-[right_0.6rem_center] bg-no-repeat py-1 pl-3 pr-8 text-[16px] outline-none sm:text-[15px] transition-colors",
         "bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%2216%22 height=%2216%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23646b66%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22><path d=%22m6 9 6 6 6-6%22/></svg>')]",
         "focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/25 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/15",
         "disabled:cursor-not-allowed disabled:opacity-50",
@@ -180,7 +196,7 @@ export function Segmented<T extends string>({
           onClick={() => onChange(o.value)}
           className={cn(
             "whitespace-nowrap rounded-md font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring",
-            size === "sm" ? "px-2.5 py-1 text-xs" : "px-3 py-1.5 text-[14px]",
+            size === "sm" ? "px-2.5 py-1.5 text-[14px]" : "px-3 py-2.5 text-[14px] sm:py-1.5",
             value === o.value ? "bg-card text-foreground ring-1 ring-border" : "text-muted-foreground hover:text-foreground",
           )}
         >

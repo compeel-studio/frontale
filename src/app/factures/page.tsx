@@ -1,12 +1,13 @@
 "use client"
 
 import Link from "next/link"
+import { RevenueTabs } from "@/components/section-tabs"
 import { useRouter } from "next/navigation"
 import { useMemo, useState } from "react"
 import { FileText, Search } from "lucide-react"
 import { useApp } from "@/components/app-context"
 import { TotalsStrip } from "@/components/totals-strip"
-import { EmptyState, NativeSelect, OverdueTag, PageHeader, Segmented, StatusBadge } from "@/components/ui-kit"
+import { EmptyState, MobileRow, NativeSelect, OverdueTag, PageHeader, Segmented, StatusBadge } from "@/components/ui-kit"
 import { buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -49,6 +50,7 @@ export default function FacturesPage() {
 
   return (
     <>
+      <RevenueTabs />
       <PageHeader title="Factures" />
 
       <TotalsStrip items={[{ label: filter === "toutes" && !q && !propertyId ? "Facturé" : "Facturé (sélection)", value: totals.billed, dot: "bg-billed" }, { label: "Reste à payer", value: totals.rest, dot: "bg-due" }]} />
@@ -71,7 +73,7 @@ export default function FacturesPage() {
         <div className="flex flex-col gap-2 sm:flex-row">
           <div className="relative sm:w-64">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Client ou numéro" aria-label="Rechercher une facture" className="h-10 pl-9" />
+            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Client ou numéro" aria-label="Rechercher une facture" className="pl-9" />
           </div>
           <NativeSelect value={propertyId} onChange={(e) => setPropertyId(e.target.value)} aria-label="Filtrer par logement" className="sm:w-64">
             <option value="">Tous les logements</option>
@@ -92,7 +94,24 @@ export default function FacturesPage() {
         />
       ) : (
         <div className="overflow-hidden rounded-xl border bg-card">
-          <Table>
+          <ul className="divide-y md:hidden">
+            {pg.items.map(({ i, f, late }) => (
+              <MobileRow
+                key={i.id}
+                onClick={() => router.push(`/factures/${i.id}`)}
+                title={<span className="num">{i.number}</span>}
+                sub={i.snapshot.client}
+                amount={fmtFCFA(f.total)}
+                aside={
+                  <span className="flex flex-col items-end gap-1">
+                    <StatusBadge status={f.status} />
+                    {late && <OverdueTag />}
+                  </span>
+                }
+              />
+            ))}
+          </ul>
+          <Table className="max-md:hidden">
             <TableHeader>
               <TableRow className="hover:bg-transparent">
                 <TableHead>Facture</TableHead>

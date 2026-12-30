@@ -37,8 +37,8 @@ export default function FactureDetailPage() {
   return (
     <>
       <div className="print:hidden">
-        <Link href="/factures" className="mb-3 inline-flex items-center gap-1 text-[14px] text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="size-3.5" aria-hidden /> Factures
+        <Link href={`/locations/${invoice.rentalId}`} className="mb-1 inline-flex min-h-[44px] items-center gap-1 text-[14px] text-muted-foreground hover:text-foreground">
+          <ArrowLeft className="size-3.5" aria-hidden /> Location
         </Link>
         <PageHeader
           title={`Facture ${invoice.number}`}

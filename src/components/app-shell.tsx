@@ -4,7 +4,7 @@ import { Monogram } from "@/components/monogram"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useState, type ReactNode } from "react"
-import { Banknote, Building2, CalendarRange, FileText, LayoutDashboard, ReceiptText, RotateCcw, ShieldCheck, Briefcase } from "lucide-react"
+import { Building2, LayoutDashboard, ReceiptText, RotateCcw, ShieldCheck, Briefcase , Banknote } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -17,15 +17,15 @@ import { ROLE_LABEL, type Role } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 const NAV = [
-  { href: "/", label: "Tableau de bord", short: "Accueil", icon: LayoutDashboard },
+  { href: "/", label: "Accueil", short: "Accueil", icon: LayoutDashboard },
   { href: "/logements", label: "Logements", short: "Logements", icon: Building2 },
-  { href: "/locations", label: "Locations", short: "Locations", icon: CalendarRange },
-  { href: "/factures", label: "Factures", short: "Factures", icon: FileText },
-  { href: "/paiements", label: "Paiements", short: "Paiements", icon: Banknote },
+  { href: "/locations", label: "Revenus", short: "Revenus", icon: Banknote },
   { href: "/depenses", label: "Dépenses", short: "Dépenses", icon: ReceiptText },
 ]
 
+// Factures et paiements ne sont plus des rubriques : ils dépendent des locations.
 function isActive(pathname: string, href: string) {
+  if (href === "/locations" && (pathname.startsWith("/factures") || pathname.startsWith("/paiements"))) return true
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(href + "/")
 }
 
@@ -123,13 +123,13 @@ export function AppShell({ children }: { children: ReactNode }) {
           </p>
           <div className="flex items-center gap-2">
             {roleSwitch}
-            <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setConfirmReset(true)} aria-label="Réinitialiser la démo">
+            <Button variant="ghost" size="icon" className="max-[359px]:hidden lg:hidden" onClick={() => setConfirmReset(true)} aria-label="Réinitialiser la démo">
               <RotateCcw aria-hidden />
             </Button>
           </div>
         </header>
 
-        <main className="w-full px-4 pb-28 pt-6 sm:px-6 lg:px-8 lg:pb-12 lg:pt-8 print:max-w-none print:p-0">
+        <main className="w-full px-4 pb-32 pt-5 sm:px-6 lg:px-8 lg:pb-12 lg:pt-8 print:max-w-none print:p-0">
           {state ? (
             <AppContext.Provider value={{ state, today: todayISO() }}>{children}</AppContext.Provider>
           ) : (
@@ -142,7 +142,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* Navigation mobile */}
       <nav aria-label="Navigation principale" className="fixed inset-x-0 bottom-0 z-40 border-t bg-sidebar/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden print:hidden">
-        <ul className="grid grid-cols-6">
+        <ul className="grid grid-cols-4">
           {NAV.map((item) => {
             const active = isActive(pathname, item.href)
             return (
@@ -150,9 +150,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <Link
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={cn("flex flex-col items-center gap-1 px-0.5 py-2.5 text-[11.5px]", active ? "font-medium text-primary" : "text-muted-foreground")}
+                  className={cn("flex min-h-[60px] flex-col items-center justify-center gap-1 px-0.5 text-[13px]", active ? "font-medium text-primary" : "text-muted-foreground")}
                 >
-                  <item.icon className="size-[18px]" aria-hidden />
+                  <item.icon className="size-[22px]" aria-hidden />
                   {item.short}
                 </Link>
               </li>

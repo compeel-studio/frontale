@@ -2,12 +2,12 @@
 
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { Plus, ReceiptText, Search } from "lucide-react"
 import { useApp } from "@/components/app-context"
 import { ExpenseFormDialog } from "@/components/expense-form"
 import { TotalsStrip } from "@/components/totals-strip"
-import { EmptyState, ExpenseStatusBadge, NativeSelect, PageHeader, Segmented } from "@/components/ui-kit"
+import { EmptyState, ExpenseStatusBadge, MobileRow, NativeSelect, PageHeader, Segmented } from "@/components/ui-kit"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -27,6 +27,11 @@ export default function DepensesPage() {
   const [open, setOpen] = useState(false)
   const [filter, setFilter] = useState<Filter>("toutes")
   const [propertyId, setPropertyId] = useState("")
+  // Arrivée depuis la fiche d'un logement : ?logement=…
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("logement")
+    if (id) setPropertyId(id) // eslint-disable-line react-hooks/set-state-in-effect
+  }, [])
   const [category, setCategory] = useState<ExpenseCategory | "">("")
   const [q, setQ] = useState("")
   const figs = useMemo(() => expenseFiguresIndex(state), [state])
@@ -77,7 +82,7 @@ export default function DepensesPage() {
         <div className="flex flex-col gap-2 sm:flex-row">
           <div className="relative sm:w-64">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un libellé" aria-label="Rechercher une dépense" className="h-10 pl-9" />
+            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un libellé" aria-label="Rechercher une dépense" className="pl-9" />
           </div>
           <NativeSelect value={propertyId} onChange={(e) => setPropertyId(e.target.value)} aria-label="Filtrer par logement" className="sm:w-64">
             <option value="">Tous les logements</option>
@@ -102,7 +107,19 @@ export default function DepensesPage() {
         />
       ) : (
         <div className="overflow-hidden rounded-xl border bg-card">
-          <Table>
+          <ul className="divide-y md:hidden">
+            {pg.items.map(({ e, f }) => (
+              <MobileRow
+                key={e.id}
+                onClick={() => router.push(`/depenses/${e.id}`)}
+                title={e.label}
+                sub={<>{prop.get(e.propertyId)?.name} · {fmtDate(e.date)}</>}
+                amount={fmtFCFA(f.total)}
+                aside={<ExpenseStatusBadge status={f.status} />}
+              />
+            ))}
+          </ul>
+          <Table className="max-md:hidden">
             <TableHeader>
               <TableRow className="hover:bg-transparent">
                 <TableHead>Dépense</TableHead>

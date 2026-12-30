@@ -64,7 +64,7 @@ export default function LogementsPage() {
         />
         <div className="relative sm:w-64">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un logement" aria-label="Rechercher un logement" className="h-10 pl-9" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Rechercher un logement" aria-label="Rechercher un logement" className="pl-9" />
         </div>
       </div>
 
@@ -103,11 +103,17 @@ export default function LogementsPage() {
                 )}
               </p>
 
-              <div className="mt-4 flex items-center gap-2 border-t pt-3">
+              <div className="mt-4 flex flex-wrap items-center gap-2 border-t pt-3">
                 <Link href={`/locations/nouvelle?logement=${p.id}`} className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
-                  <CalendarPlus aria-hidden /> Nouvelle location
+                  <CalendarPlus aria-hidden /> Louer
                 </Link>
-                <Button variant="ghost" size="sm" onClick={() => setDialog({ open: true, property: p })}>
+                <Link href={`/locations?logement=${p.id}`} className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>
+                  Locations
+                </Link>
+                <Link href={`/depenses?logement=${p.id}`} className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>
+                  Dépenses
+                </Link>
+                <Button variant="ghost" size="sm" className="ml-auto" onClick={() => setDialog({ open: true, property: p })} aria-label={`Modifier ${p.name}`}>
                   <Pencil aria-hidden /> Modifier
                 </Button>
               </div>

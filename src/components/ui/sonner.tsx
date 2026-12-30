@@ -5,7 +5,8 @@ import { Toaster as Sonner, type ToasterProps } from "sonner"
 const Toaster = (props: ToasterProps) => (
   <Sonner
     theme="light"
-    position="top-center"
+    position="bottom-center"
+    mobileOffset={{ bottom: 84, left: 16, right: 16 }}
     className="toaster group"
     toastOptions={{
       classNames: {
