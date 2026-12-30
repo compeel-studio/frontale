@@ -6,7 +6,6 @@ import { ArrowRight, CircleCheck, FilePlus2, Info, TriangleAlert } from "lucide-
 import { useApp } from "@/components/app-context"
 import { CategoryBreakdown } from "@/components/cockpit/categories"
 import { COLORS, EvolutionChart, FlowChart, Legend } from "@/components/cockpit/charts"
-import { Delta } from "@/components/cockpit/kpi"
 import { PeriodFilter } from "@/components/cockpit/period-filter"
 import { Ranking } from "@/components/cockpit/ranking"
 import { CockpitTabs } from "@/components/cockpit/tabs"
@@ -113,25 +112,22 @@ export default function DashboardPage() {
 
       <div role="tabpanel" id={`cockpit-panel-${tab}`} aria-labelledby={`cockpit-tab-${tab}`} tabIndex={0} className="outline-none">
         {tab === "apercu" && (
-          <div className="space-y-5">
+          <div className="space-y-6">
             <Figures>
-              <Figure label="Encaissé" color={COLORS.collected} value={fmtFCFA(a.collected)} note={<Delta value={a.collectedDelta} label="vs période précédente" />} />
-              <Figure label="Dépenses payées" color={COLORS.out} value={fmtFCFA(a.expensesPaid)} note={<Delta value={a.spentDelta} label="vs période précédente" neutral />} />
-              <Figure label="Solde des flux" color={COLORS.net} value={money(a.net)} negative={a.net < 0} note="Encaissé − dépenses payées" />
-              <Figure label="Reste à encaisser" color={COLORS.due} value={fmtFCFA(a.outstanding)} note={a.overdueCount > 0 ? `dont ${fmtFCFA(a.overdueAmount)} en retard` : "Factures de la période"} warn={a.overdueCount > 0} />
+              <Figure label="Encaissé" color={COLORS.collected} value={fmtFCFA(a.collected)} />
+              <Figure label="Dépensé" color={COLORS.out} value={fmtFCFA(a.expensesPaid)} />
+              <Figure label="Solde" color={COLORS.net} value={money(a.net)} negative={a.net < 0} />
+              <Figure label="À encaisser" color={COLORS.due} value={fmtFCFA(a.outstanding)} />
             </Figures>
-            <p className="-mt-2 flex items-start gap-1.5 text-[14px] text-muted-foreground">
-              <Info className="mt-1 size-3.5 shrink-0" aria-hidden />
-              Calculé à partir des opérations enregistrées : ni solde bancaire, ni bénéfice comptable.
-            </p>
+            <p className="-mt-3 text-[14px] text-muted-foreground">Solde = encaissé − dépensé. Ce n&apos;est ni un solde bancaire, ni un bénéfice comptable.</p>
 
-            <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px] 2xl:grid-cols-[minmax(0,1fr)_400px]">
+            <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
               <Panel title="Entrées et sorties">
                 <div className="mb-3">
                   <Legend
                     items={[
                       { label: "Encaissé", color: COLORS.collected },
-                      { label: "Dépenses payées", color: COLORS.out },
+                      { label: "Dépensé", color: COLORS.out },
                     ]}
                   />
                 </div>
@@ -140,7 +136,7 @@ export default function DashboardPage() {
 
               <Panel title="À surveiller">
                 {alerts.length === 0 ? (
-                  <p className="flex items-start gap-2 text-[15px] text-muted-foreground">
+                  <p className="flex items-start gap-2 text-[16px] text-muted-foreground">
                     <CircleCheck className="mt-1 size-4 shrink-0 text-primary" aria-hidden /> Rien d&apos;urgent.
                   </p>
                 ) : (
@@ -150,20 +146,20 @@ export default function DashboardPage() {
                         <>
                           <TriangleAlert className="mt-1 size-4 shrink-0 text-[#96600c]" aria-hidden />
                           <span className="min-w-0 flex-1">
-                            <span className="block text-[15px] font-medium">{x.label}</span>
-                            <span className="block text-[14px] text-muted-foreground">{x.detail}</span>
+                            <span className="block text-[16px] font-medium">{x.label}</span>
+                            <span className="block text-[15px] text-muted-foreground">{x.detail}</span>
                           </span>
                         </>
                       )
                       return (
                         <li key={x.label}>
                           {x.href ? (
-                            <Link href={x.href} className="group flex items-start gap-2.5 rounded-lg px-2 py-2.5 leading-snug hover:bg-secondary/60">
+                            <Link href={x.href} className="group flex items-start gap-2.5 rounded-lg px-2 py-3 leading-snug hover:bg-secondary/60">
                               {inner}
                               <ArrowRight className="mt-1 size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden />
                             </Link>
                           ) : (
-                            <div className="flex items-start gap-2.5 px-2 py-2.5 leading-snug">{inner}</div>
+                            <div className="flex items-start gap-2.5 px-2 py-3 leading-snug">{inner}</div>
                           )}
                         </li>
                       )
@@ -176,11 +172,11 @@ export default function DashboardPage() {
         )}
 
         {tab === "revenus" && (
-          <div className="space-y-5">
+          <div className="space-y-6">
             <Figures cols={3}>
-              <Figure label="Facturé" color={COLORS.billed} value={fmtFCFA(a.billed)} note={`${a.invoicesCount} facture${a.invoicesCount > 1 ? "s" : ""} émise${a.invoicesCount > 1 ? "s" : ""}`} />
-              <Figure label="Encaissé" color={COLORS.collected} value={fmtFCFA(a.collected)} note="Paiements reçus sur la période" />
-              <Figure label="Reste à encaisser" color={COLORS.due} value={fmtFCFA(a.outstanding)} note={a.overdueCount > 0 ? `dont ${fmtFCFA(a.overdueAmount)} en retard` : "Aucun retard"} warn={a.overdueCount > 0} />
+              <Figure label="Facturé" color={COLORS.billed} value={fmtFCFA(a.billed)} />
+              <Figure label="Encaissé" color={COLORS.collected} value={fmtFCFA(a.collected)} />
+              <Figure label="À encaisser" color={COLORS.due} value={fmtFCFA(a.outstanding)} />
             </Figures>
             <Panel title="Facturé et encaissé">
               <div className="mb-3">
@@ -197,20 +193,20 @@ export default function DashboardPage() {
         )}
 
         {tab === "depenses" && (
-          <div className="space-y-5">
+          <div className="space-y-6">
             <Figures cols={3}>
-              <Figure label="Dépenses enregistrées" color={COLORS.billed} value={fmtFCFA(a.expensesEngaged)} note={`${a.expensesCount} dépense${a.expensesCount > 1 ? "s" : ""}`} />
-              <Figure label="Dépenses payées" color={COLORS.out} value={fmtFCFA(a.expensesPaid)} note="Règlements effectués sur la période" />
-              <Figure label="Reste à payer" color="#bccde7" value={fmtFCFA(a.expensesOutstanding)} note="Dépenses de la période non soldées" />
+              <Figure label="Enregistré" color={COLORS.billed} value={fmtFCFA(a.expensesEngaged)} />
+              <Figure label="Payé" color={COLORS.out} value={fmtFCFA(a.expensesPaid)} />
+              <Figure label="Reste à payer" color="#bccde7" value={fmtFCFA(a.expensesOutstanding)} />
             </Figures>
-            <Panel title="Répartition par catégorie">
+            <Panel title="Par catégorie">
               <CategoryBreakdown rows={a.categories} />
             </Panel>
           </div>
         )}
 
         {tab === "logements" && (
-          <Panel title="Classement des logements" description="Classés par encaissements. Solde des flux = encaissé − dépenses payées.">
+          <Panel title="Classement des logements">
             <Ranking rows={a.rows} />
           </Panel>
         )}
@@ -221,20 +217,22 @@ export default function DashboardPage() {
 
 function Figures({ children, cols = 4 }: { children: React.ReactNode; cols?: 3 | 4 }) {
   return (
-    <section aria-label="Chiffres essentiels" className={cn("grid grid-cols-2 divide-x divide-y rounded-xl border bg-card lg:divide-y-0", cols === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3 [&>*:first-child]:col-span-2 lg:[&>*:first-child]:col-span-1")}>
+    <section aria-label="Chiffres essentiels" className={cn("grid grid-cols-1 gap-px overflow-hidden rounded-xl border bg-border", cols === 4 ? "sm:grid-cols-2 2xl:grid-cols-4" : "xl:grid-cols-3")}>
       {children}
     </section>
   )
 }
 
-function Figure({ label, color, value, note, hint, negative, warn }: { label: string; color: string; value: string; note: React.ReactNode; hint?: string; negative?: boolean; warn?: boolean }) {
+function Figure({ label, color, value, negative }: { label: string; color: string; value: string; negative?: boolean }) {
+  const num = value.replace(/\s?FCFA$/, "")
   return (
-    <div className="p-4 sm:p-5" title={hint}>
-      <p className="flex items-center gap-2 text-[14px] text-muted-foreground">
-        <span className="size-2 rounded-sm" style={{ background: color }} aria-hidden /> {label}
+    <div className="bg-card px-6 py-5">
+      <p className="flex items-center gap-2 text-[16px] text-muted-foreground">
+        <span className="size-2.5 rounded-sm" style={{ background: color }} aria-hidden /> {label}
       </p>
-      <p className={cn("num mt-2 text-[20px] font-medium leading-tight tracking-tight min-[430px]:text-[24px] xl:text-[26px]", negative && "text-[#8f2a22]")}>{value}</p>
-      <div className={cn("mt-1 text-[14px]", warn ? "text-[#8f2a22]" : "text-muted-foreground")}>{note}</div>
+      <p className={cn("num mt-1 whitespace-nowrap text-[32px] font-medium leading-tight tracking-tight xl:text-[36px]", negative && "text-[#8f2a22]")}>
+        {num} <span className="text-[17px] font-normal text-muted-foreground">FCFA</span>
+      </p>
     </div>
   )
 }

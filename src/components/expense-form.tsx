@@ -6,7 +6,7 @@ import { toast } from "sonner"
 import { AmountInput } from "@/components/amount-input"
 import { Field, NativeSelect, Segmented } from "@/components/ui-kit"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { isValidISO } from "@/lib/dates"
@@ -98,7 +98,6 @@ function Form({ properties, today, defaultPropertyId, onDone, onCreated }: { pro
     <form onSubmit={submit} noValidate className="space-y-4">
       <DialogHeader>
         <DialogTitle>Enregistrer une dépense</DialogTitle>
-        <DialogDescription>Une dépense peut être enregistrée avant d&apos;être réglée. Les règlements s&apos;ajoutent ensuite, en une ou plusieurs fois.</DialogDescription>
       </DialogHeader>
 
       <Field label="Logement concerné" htmlFor="x-prop" error={show("property")}>
@@ -135,7 +134,7 @@ function Form({ properties, today, defaultPropertyId, onDone, onCreated }: { pro
         <AmountInput id="x-amount" value={amount} onValueChange={setAmount} invalid={!!show("amount")} placeholder="35 000" />
       </Field>
 
-      <Field label="Statut de paiement" htmlFor="x-status" hint="Le statut est ensuite calculé automatiquement à partir des règlements.">
+      <Field label="Statut de paiement" htmlFor="x-status">
         <div id="x-status">
           <Segmented<Settled>
             label="Statut de paiement"
@@ -193,7 +192,7 @@ function Form({ properties, today, defaultPropertyId, onDone, onCreated }: { pro
         <input id="x-file" type="file" accept={RECEIPT_ACCEPT} className="sr-only" onChange={(e) => pickFile(e.target.files?.[0] ?? null)} />
         <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
           <Info className="mt-px size-3.5 shrink-0" aria-hidden />
-          Démonstration : le fichier reste uniquement en mémoire dans cet onglet, n&apos;est ni enregistré ni envoyé, et disparaît au rechargement. N&apos;ajoutez pas de document sensible.
+          Démonstration : le fichier reste en mémoire, jamais enregistré ni envoyé. N&apos;ajoutez pas de document sensible.
         </p>
       </Field>
 

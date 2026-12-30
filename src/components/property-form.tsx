@@ -69,9 +69,7 @@ function Form({ property, all, onDone }: { property: Property | null; all: Prope
     <form onSubmit={submit} noValidate className="space-y-4">
       <DialogHeader>
         <DialogTitle>{editing ? "Modifier le logement" : "Ajouter un logement"}</DialogTitle>
-        <DialogDescription>
-          {editing ? "Le changement de tarif ne modifie ni les locations ni les factures déjà enregistrées." : "Quelques informations suffisent pour pouvoir enregistrer des locations."}
-        </DialogDescription>
+        {editing && <DialogDescription>Le nouveau tarif ne modifie pas les factures déjà émises.</DialogDescription>}
       </DialogHeader>
 
       <Field label="Nom du logement" htmlFor="p-name" error={errors.name}>

@@ -8,10 +8,10 @@ import { useApp } from "@/components/app-context"
 import { PaymentDialog } from "@/components/payment-dialog"
 import { EmptyState, OverdueTag, PageHeader, Panel, StatusBadge } from "@/components/ui-kit"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { fmtDate, fmtDateLong, isoDay } from "@/lib/dates"
+import { fmtDate, fmtDateLong } from "@/lib/dates"
 import { invoiceFigures, isOverdue } from "@/lib/finance"
 import { fmtFCFA } from "@/lib/format"
-import { METHOD_LABEL, ROLE_LABEL, STATUS_LABEL, UNIT_LABEL, UNIT_PLURAL } from "@/lib/types"
+import { METHOD_LABEL, UNIT_LABEL, UNIT_PLURAL } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 export default function FactureDetailPage() {
@@ -164,42 +164,22 @@ export default function FactureDetailPage() {
           </section>
 
           <footer className="mt-10 border-t pt-4 text-xs leading-relaxed text-muted-foreground">
-            Statut : {STATUS_LABEL[f.status]}. Les montants ci-dessus sont ceux du jour de l&apos;émission et ne changent pas si le tarif du logement évolue. Document généré avec Frontale.
+            Montants arrêtés à la date d&apos;émission.
           </footer>
         </article>
 
         {/* Panneau latéral */}
         <aside className="space-y-4 lg:sticky lg:top-20 print:hidden">
-          <Panel title="Situation financière" bodyClassName="space-y-3">
-            <Line label="Total facturé" value={fmtFCFA(f.total)} dot="bg-billed" />
-            <Line label="Total encaissé déclaré" value={fmtFCFA(f.paid)} dot="bg-collected" />
+          <Panel title="Situation" bodyClassName="space-y-3">
+            <Line label="Facturé" value={fmtFCFA(f.total)} dot="bg-billed" />
+            <Line label="Encaissé" value={fmtFCFA(f.paid)} dot="bg-collected" />
             <div className="border-t pt-3">
               <Line label="Reste à payer" value={fmtFCFA(f.balance)} dot="bg-due" strong />
             </div>
-            <div
-              className="h-2 overflow-hidden rounded-full bg-secondary"
-              role="img"
-              aria-label={`${Math.round((f.paid / f.total) * 100)} % encaissé`}
-            >
-              <div className="h-full rounded-full bg-collected" style={{ width: `${Math.min(100, (f.paid / f.total) * 100)}%` }} />
-            </div>
-            {f.balance > 0 && (
-              <Button className="w-full" onClick={() => setPaying(true)}>
-                <Plus aria-hidden /> Enregistrer un paiement
-              </Button>
-            )}
           </Panel>
-          <Panel title="Historique" bodyClassName="space-y-2 text-[14px]">
-            <p className="text-muted-foreground">Facture émise par le {ROLE_LABEL[invoice.createdBy].toLowerCase()} le {fmtDate(isoDay(invoice.createdAt))}.</p>
-            {payments.map((p) => (
-              <p key={p.id} className="text-muted-foreground">
-                Paiement de <span className="num text-foreground">{fmtFCFA(p.amount)}</span> le {fmtDate(p.date)} saisi par le {ROLE_LABEL[p.createdBy].toLowerCase()}.
-              </p>
-            ))}
-            <Link href={`/locations/${invoice.rentalId}`} className="inline-block pt-1 font-medium text-primary hover:underline">
-              Voir la location
-            </Link>
-          </Panel>
+          <Link href={`/locations/${invoice.rentalId}`} className="inline-block text-[15px] font-medium text-primary hover:underline">
+            Voir la location
+          </Link>
         </aside>
       </div>
 
@@ -210,12 +190,12 @@ export default function FactureDetailPage() {
 
 function Line({ label, value, dot, strong }: { label: string; value: string; dot: string; strong?: boolean }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 text-[14px]">
-      <span className="flex items-center gap-1.5 text-muted-foreground">
+    <div className="flex items-baseline justify-between gap-3 text-[16px]">
+      <span className="flex items-center gap-2 text-muted-foreground">
         <span className={`size-2 rounded-sm ${dot}`} aria-hidden />
         {label}
       </span>
-      <span className={cn("num", strong ? "text-base font-medium" : "font-medium")}>{value}</span>
+      <span className={cn("num", strong ? "text-[22px] font-medium" : "font-medium")}>{value}</span>
     </div>
   )
 }

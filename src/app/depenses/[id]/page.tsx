@@ -3,16 +3,16 @@
 import Link from "next/link"
 import { useParams } from "next/navigation"
 import { useState } from "react"
-import { ArrowLeft, ExternalLink, FileText, Info, Plus } from "lucide-react"
+import { ArrowLeft, ExternalLink, FileText, Plus } from "lucide-react"
 import { useApp } from "@/components/app-context"
 import { ExpensePaymentDialog } from "@/components/expense-payment-dialog"
 import { EmptyState, ExpenseStatusBadge, PageHeader, Panel } from "@/components/ui-kit"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { fmtDate, fmtDateLong, isoDay } from "@/lib/dates"
+import { fmtDate, fmtDateLong } from "@/lib/dates"
 import { expenseFigures } from "@/lib/finance"
 import { fmtFCFA } from "@/lib/format"
 import { getReceipt } from "@/lib/receipts"
-import { CATEGORY_LABEL, METHOD_LABEL, ROLE_LABEL } from "@/lib/types"
+import { CATEGORY_LABEL, METHOD_LABEL } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 export default function DepenseDetailPage() {
@@ -59,30 +59,27 @@ export default function DepenseDetailPage() {
 
       <div className="grid gap-5 lg:grid-cols-[1fr_360px] lg:items-start">
         <div className="space-y-5">
-          <Panel title="Situation de la dépense">
+          <Panel title="Montants">
             <dl className="grid gap-4 sm:grid-cols-3">
               <div>
-                <dt className="text-xs text-muted-foreground">Montant engagé</dt>
-                <dd className="num mt-1 text-lg font-medium">{fmtFCFA(f.total)}</dd>
+                <dt className="text-[15px] text-muted-foreground">Engagé</dt>
+                <dd className="num mt-1 text-[24px] font-medium">{fmtFCFA(f.total)}</dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">Montant payé</dt>
-                <dd className="num mt-1 text-lg font-medium">{fmtFCFA(f.paid)}</dd>
+                <dt className="text-[15px] text-muted-foreground">Payé</dt>
+                <dd className="num mt-1 text-[24px] font-medium">{fmtFCFA(f.paid)}</dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">Reste à payer</dt>
-                <dd className="num mt-1 text-lg font-medium">{fmtFCFA(f.balance)}</dd>
+                <dt className="text-[15px] text-muted-foreground">Reste à payer</dt>
+                <dd className="num mt-1 text-[24px] font-medium">{fmtFCFA(f.balance)}</dd>
               </div>
             </dl>
-            <div className="mt-4 h-2 overflow-hidden rounded-full bg-secondary" role="img" aria-label={`${Math.round((f.paid / f.total) * 100)} % payé`}>
-              <div className="h-full rounded-full bg-[#3d6db5]" style={{ width: `${Math.min(100, (f.paid / f.total) * 100)}%` }} />
-            </div>
             {expense.description && <p className="mt-4 text-[14px] text-muted-foreground">{expense.description}</p>}
           </Panel>
 
           <Panel title="Règlements">
             {payments.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Aucun règlement enregistré : la dépense est non payée.</p>
+              <p className="text-sm text-muted-foreground">Aucun règlement.</p>
             ) : (
               <table className="w-full text-[14px]">
                 <tbody>
@@ -92,18 +89,12 @@ export default function DepenseDetailPage() {
                       <td className="py-2.5 pr-3">
                         {METHOD_LABEL[p.method]}
                         {p.note ? <span className="text-muted-foreground"> · {p.note}</span> : null}
-                        <span className="block text-xs text-muted-foreground">Saisi par le {ROLE_LABEL[p.createdBy].toLowerCase()}</span>
                       </td>
                       <td className="num py-2.5 text-right font-medium">{fmtFCFA(p.amount)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            )}
-            {f.balance > 0 && (
-              <Button variant="outline" size="sm" className="mt-4" onClick={() => setPaying(true)}>
-                <Plus aria-hidden /> Enregistrer un règlement
-              </Button>
             )}
           </Panel>
         </div>
@@ -128,16 +119,9 @@ export default function DepenseDetailPage() {
               </div>
             ) : (
               <p className="text-sm text-muted-foreground">
-                Le justificatif « {expense.receipt.name} » n&apos;est plus disponible : en démonstration, il n&apos;est conservé qu&apos;en mémoire et disparaît au rechargement.
+                Justificatif « {expense.receipt.name} » non disponible après rechargement (démonstration).
               </p>
             )}
-            <p className="mt-4 flex items-start gap-1.5 border-t pt-3 text-xs text-muted-foreground">
-              <Info className="mt-px size-3.5 shrink-0" aria-hidden />
-              Justificatif temporaire de démonstration : ni enregistré ni envoyé.
-            </p>
-          </Panel>
-          <Panel title="Historique" bodyClassName="text-[14px] text-muted-foreground">
-            Dépense enregistrée par le {ROLE_LABEL[expense.createdBy].toLowerCase()} le {fmtDate(isoDay(expense.createdAt))}.
           </Panel>
         </div>
       </div>

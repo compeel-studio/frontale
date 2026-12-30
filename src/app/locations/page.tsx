@@ -15,7 +15,7 @@ import { fmtFCFA } from "@/lib/format"
 import { createInvoice } from "@/lib/store"
 import { Pagination } from "@/components/pagination"
 import { usePagination } from "@/lib/use-pagination"
-import { UNIT_LABEL, UNIT_PLURAL } from "@/lib/types"
+
 import { cn } from "@/lib/utils"
 
 type Phase = "toutes" | "en_cours" | "a_venir" | "terminee" | "a_facturer"
@@ -94,7 +94,6 @@ export default function LocationsPage() {
         <EmptyState
           icon={<CalendarRange />}
           title={all.length === 0 ? "Aucune location enregistrée" : "Aucune location ne correspond"}
-          description={all.length === 0 ? "Enregistrez un premier séjour pour générer une facture." : "Modifiez les filtres pour élargir la recherche."}
           action={all.length === 0 ? <Link href="/locations/nouvelle" className={cn(buttonVariants())}>Nouvelle location</Link> : undefined}
         />
       ) : (
@@ -102,38 +101,34 @@ export default function LocationsPage() {
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
-                <TableHead className="pl-4">Client et logement</TableHead>
-                <TableHead className="hidden sm:table-cell">Séjour</TableHead>
+                <TableHead>Client</TableHead>
+                <TableHead className="hidden md:table-cell">Logement</TableHead>
+                <TableHead className="hidden lg:table-cell">Séjour</TableHead>
                 <TableHead className="text-right">Total</TableHead>
-                <TableHead className="pr-4 text-right">Facture</TableHead>
+                <TableHead className="text-right">Facture</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {pg.items.map(({ r, invoice }) => (
                 <TableRow key={r.id}>
-                  <TableCell className="whitespace-normal pl-4">
+                  <TableCell className="whitespace-normal">
                     <Link href={`/locations/${r.id}`} className="font-medium hover:underline">
                       {r.client}
                     </Link>
-                    <p className="text-xs text-muted-foreground">{propName.get(r.propertyId)?.name}</p>
-                    <p className="mt-0.5 text-xs text-muted-foreground sm:hidden">
+                    <p className="num mt-0.5 text-[14px] text-muted-foreground lg:hidden">
+                      <span className="md:hidden">{propName.get(r.propertyId)?.name} · </span>
                       {fmtDate(r.start)} → {fmtDate(r.end)}
                     </p>
                   </TableCell>
-                  <TableCell className="hidden sm:table-cell">
-                    <p className="num text-[14px]">
-                      {fmtDate(r.start)} → {fmtDate(r.end)}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {r.quantity} {r.quantity > 1 ? UNIT_PLURAL[r.unit] : UNIT_LABEL[r.unit]}
-                    </p>
+                  <TableCell className="hidden md:table-cell">{propName.get(r.propertyId)?.name}</TableCell>
+                  <TableCell className="num hidden lg:table-cell">
+                    {fmtDate(r.start)} → {fmtDate(r.end)}
                   </TableCell>
-                  <TableCell className="num text-right">{fmtFCFA(r.total)}</TableCell>
-                  <TableCell className="pr-4 text-right">
+                  <TableCell className="num text-right text-[16px] sm:text-[17px] font-medium">{fmtFCFA(r.total)}</TableCell>
+                  <TableCell className="text-right">
                     {invoice ? (
-                      <Link href={`/factures/${invoice.id}`} className="inline-flex flex-col items-end gap-1">
-                        <StatusBadge status={figs.get(invoice.id)!.status} />
-                        <span className="num text-xs text-muted-foreground hover:underline">{invoice.number}</span>
+                      <Link href={`/factures/${invoice.id}`} className="inline-flex" aria-label={`Facture ${invoice.number}`}>
+                        <StatusBadge status={figs.get(invoice.id)!.status} className="max-sm:max-w-[88px] max-sm:whitespace-normal max-sm:text-left max-sm:leading-tight" />
                       </Link>
                     ) : (
                       <Button

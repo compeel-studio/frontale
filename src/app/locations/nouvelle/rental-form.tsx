@@ -11,7 +11,7 @@ import { Field, NativeSelect, PageHeader, Panel, Segmented } from "@/components/
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { addDays, fmtDate, fmtDateLong, isValidISO } from "@/lib/dates"
-import { CONVENTIONS, billedUntil, computeRental, convertRate, findConflict, nextFreeDate } from "@/lib/finance"
+import { billedUntil, computeRental, convertRate, findConflict, nextFreeDate } from "@/lib/finance"
 import { fmtFCFA, fmtNumber } from "@/lib/format"
 import { createInvoice, createRental } from "@/lib/store"
 import { UNIT_LABEL, UNIT_PLURAL, type Supplement, type Unit } from "@/lib/types"
@@ -175,7 +175,6 @@ export function RentalForm() {
                   </Button>
                 </div>
               )}
-              {!(property && datesOk) && <p className="text-xs text-muted-foreground">Renseignez le logement et les deux dates pour vérifier la disponibilité.</p>}
             </div>
           </Panel>
 
@@ -208,7 +207,6 @@ export function RentalForm() {
                 </strong>
                 {datesOk && unit !== "nuit" && until && <span className="text-muted-foreground"> (du {fmtDate(start)} au {fmtDate(until)})</span>}
               </p>
-              <p className="mt-1 text-xs text-muted-foreground">{CONVENTIONS[unit]}</p>
             </div>
           </Panel>
 

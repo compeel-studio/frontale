@@ -5,12 +5,10 @@ import { useMemo, useState } from "react"
 import { Banknote, Plus } from "lucide-react"
 import { useApp } from "@/components/app-context"
 import { PaymentDialog } from "@/components/payment-dialog"
-import { TotalsStrip } from "@/components/totals-strip"
 import { EmptyState, NativeSelect, PageHeader } from "@/components/ui-kit"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { fmtDate } from "@/lib/dates"
-import { figuresIndex } from "@/lib/finance"
 import { fmtFCFA } from "@/lib/format"
 import { Pagination } from "@/components/pagination"
 import { usePagination } from "@/lib/use-pagination"
@@ -20,12 +18,7 @@ export default function PaiementsPage() {
   const { state, today } = useApp()
   const [open, setOpen] = useState(false)
   const [method, setMethod] = useState<PaymentMethod | "">("")
-  const figs = useMemo(() => figuresIndex(state), [state])
   const invById = useMemo(() => new Map(state.invoices.map((i) => [i.id, i])), [state.invoices])
-
-  const billed = state.invoices.reduce((s, i) => s + i.snapshot.total, 0)
-  const collected = state.payments.reduce((s, p) => s + p.amount, 0)
-  const remaining = [...figs.values()].reduce((s, f) => s + f.balance, 0)
 
   const rows = [...state.payments]
     .filter((p) => !method || p.method === method)
@@ -37,14 +30,12 @@ export default function PaiementsPage() {
     <>
       <PageHeader
         title="Paiements"
-        description="Seul un paiement enregistré compte comme un encaissement."
         actions={
           <Button onClick={() => setOpen(true)}>
             <Plus aria-hidden /> Enregistrer un paiement
           </Button>
         }
       />
-      <TotalsStrip billed={billed} collected={collected} remaining={remaining} />
 
       <div className="mb-4 sm:w-64">
         <NativeSelect value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod | "")} aria-label="Filtrer par mode de paiement">
@@ -58,16 +49,17 @@ export default function PaiementsPage() {
       </div>
 
       {rows.length === 0 ? (
-        <EmptyState icon={<Banknote />} title="Aucun paiement enregistré" description="Enregistrez un paiement depuis une facture ouverte." action={<Button onClick={() => setOpen(true)}>Enregistrer un paiement</Button>} />
+        <EmptyState icon={<Banknote />} title="Aucun paiement enregistré" action={<Button onClick={() => setOpen(true)}>Enregistrer un paiement</Button>} />
       ) : (
         <div className="overflow-hidden rounded-xl border bg-card">
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
-                <TableHead className="pl-4">Date</TableHead>
-                <TableHead>Facture</TableHead>
+                <TableHead>Date</TableHead>
+                <TableHead>Client</TableHead>
+                <TableHead className="hidden sm:table-cell">Facture</TableHead>
                 <TableHead className="hidden md:table-cell">Mode</TableHead>
-                <TableHead className="pr-4 text-right">Montant</TableHead>
+                <TableHead className="text-right">Montant</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -75,8 +67,16 @@ export default function PaiementsPage() {
                 const inv = invById.get(p.invoiceId)
                 return (
                   <TableRow key={p.id}>
-                    <TableCell className="num pl-4">{fmtDate(p.date)}</TableCell>
+                    <TableCell className="num">{fmtDate(p.date)}</TableCell>
                     <TableCell className="whitespace-normal">
+                      {inv?.snapshot.client ?? "—"}
+                      {inv && (
+                        <Link href={`/factures/${inv.id}`} className="num mt-0.5 block text-[14px] text-muted-foreground hover:underline sm:hidden">
+                          {inv.number}
+                        </Link>
+                      )}
+                    </TableCell>
+                    <TableCell className="hidden sm:table-cell">
                       {inv ? (
                         <Link href={`/factures/${inv.id}`} className="num font-medium hover:underline">
                           {inv.number}
@@ -84,10 +84,9 @@ export default function PaiementsPage() {
                       ) : (
                         "—"
                       )}
-                      <p className="text-xs text-muted-foreground">{inv?.snapshot.client}{p.note ? ` · ${p.note}` : ""}</p>
                     </TableCell>
                     <TableCell className="hidden md:table-cell">{METHOD_LABEL[p.method]}</TableCell>
-                    <TableCell className="num pr-4 text-right font-medium">{fmtFCFA(p.amount)}</TableCell>
+                    <TableCell className="num text-right text-[16px] sm:text-[17px] font-medium">{fmtFCFA(p.amount)}</TableCell>
                   </TableRow>
                 )
               })}

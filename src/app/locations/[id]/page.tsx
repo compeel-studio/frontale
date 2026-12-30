@@ -7,11 +7,11 @@ import { toast } from "sonner"
 import { useApp } from "@/components/app-context"
 import { EmptyState, PageHeader, Panel, PhasePill, StatusBadge } from "@/components/ui-kit"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { fmtDateLong, isoDay } from "@/lib/dates"
-import { CONVENTIONS, invoiceFigures, rentalPhase } from "@/lib/finance"
+import { fmtDateLong } from "@/lib/dates"
+import { invoiceFigures, rentalPhase } from "@/lib/finance"
 import { fmtFCFA } from "@/lib/format"
 import { createInvoice } from "@/lib/store"
-import { ROLE_LABEL, UNIT_LABEL, UNIT_PLURAL } from "@/lib/types"
+import { UNIT_LABEL, UNIT_PLURAL } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 export default function LocationDetailPage() {
@@ -69,7 +69,7 @@ export default function LocationDetailPage() {
 
       <div className="grid gap-5 lg:grid-cols-[1fr_340px] lg:items-start">
         <Panel title="Détail du montant">
-          <dl className="space-y-3 text-sm">
+          <dl className="space-y-3 text-[15px]">
             <div className="flex justify-between gap-4">
               <dt>
                 Location · {rental.quantity} {rental.quantity > 1 ? UNIT_PLURAL[rental.unit] : UNIT_LABEL[rental.unit]} × {fmtFCFA(rental.rate)}
@@ -84,15 +84,14 @@ export default function LocationDetailPage() {
             ))}
             <div className="flex items-baseline justify-between gap-4 border-t pt-3">
               <dt className="font-medium">Total</dt>
-              <dd className="num text-lg font-medium">{fmtFCFA(rental.total)}</dd>
+              <dd className="num text-[24px] font-medium">{fmtFCFA(rental.total)}</dd>
             </div>
           </dl>
-          <p className="mt-4 text-xs text-muted-foreground">{CONVENTIONS[rental.unit]}</p>
         </Panel>
 
         <Panel title="Facturation">
           {invoice && figs ? (
-            <div className="space-y-3 text-sm">
+            <div className="space-y-3 text-[15px]">
               <div className="flex items-center justify-between">
                 <span className="num font-medium">{invoice.number}</span>
                 <StatusBadge status={figs.status} />
@@ -101,11 +100,8 @@ export default function LocationDetailPage() {
               <div className="flex justify-between"><span className="text-muted-foreground">Reste à payer</span><span className="num font-medium">{fmtFCFA(figs.balance)}</span></div>
             </div>
           ) : (
-            <p className="text-sm text-muted-foreground">Aucune facture n&apos;a encore été émise pour cette location. Le montant sera figé au moment de la génération.</p>
+            <p className="text-[15px] text-muted-foreground">Pas encore facturée.</p>
           )}
-          <p className="mt-4 border-t pt-3 text-xs text-muted-foreground">
-            Enregistré par le {ROLE_LABEL[rental.createdBy].toLowerCase()} le {fmtDateLong(isoDay(rental.createdAt))}.
-          </p>
         </Panel>
       </div>
     </>

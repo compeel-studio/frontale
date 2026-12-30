@@ -10,7 +10,7 @@ import { EmptyState, NativeSelect, OverdueTag, PageHeader, Segmented, StatusBadg
 import { buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { fmtDate } from "@/lib/dates"
+
 import { figuresIndex, isOverdue } from "@/lib/finance"
 import { fmtFCFA } from "@/lib/format"
 import { Pagination } from "@/components/pagination"
@@ -49,9 +49,9 @@ export default function FacturesPage() {
 
   return (
     <>
-      <PageHeader title="Factures" description="Les montants sont figés au jour de l'émission." />
+      <PageHeader title="Factures" />
 
-      <TotalsStrip billed={totals.billed} collected={totals.paid} remaining={totals.rest} billedLabel={filter === "toutes" && !q && !propertyId ? "Total facturé" : "Facturé (sélection)"} collectedLabel="Encaissé déclaré" remainingLabel="Reste à payer" />
+      <TotalsStrip items={[{ label: filter === "toutes" && !q && !propertyId ? "Facturé" : "Facturé (sélection)", value: totals.billed, dot: "bg-billed" }, { label: "Reste à payer", value: totals.rest, dot: "bg-due" }]} />
 
       <div className="mb-4 space-y-3">
         <div className="relative overflow-x-auto pb-1">
@@ -88,7 +88,6 @@ export default function FacturesPage() {
         <EmptyState
           icon={<FileText />}
           title={rows.length === 0 ? "Aucune facture émise" : "Aucune facture ne correspond"}
-          description={rows.length === 0 ? "Les factures se génèrent à partir d'une location." : "Modifiez les filtres pour élargir la recherche."}
           action={rows.length === 0 ? <Link href="/locations" className={cn(buttonVariants())}>Voir les locations</Link> : undefined}
         />
       ) : (
@@ -96,29 +95,30 @@ export default function FacturesPage() {
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
-                <TableHead className="pl-4">Facture</TableHead>
-                <TableHead className="hidden md:table-cell">Émise le</TableHead>
+                <TableHead>Facture</TableHead>
+                <TableHead className="hidden sm:table-cell">Client</TableHead>
+                <TableHead className="hidden lg:table-cell">Logement</TableHead>
                 <TableHead className="text-right">Total</TableHead>
-                <TableHead className="hidden text-right sm:table-cell">Reste</TableHead>
-                <TableHead className="pr-4 text-right">Statut</TableHead>
+                <TableHead className="hidden text-right md:table-cell">Reste</TableHead>
+                <TableHead className="text-right">Statut</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {pg.items.map(({ i, f, late }) => (
                 <TableRow key={i.id} className="cursor-pointer" onClick={() => router.push(`/factures/${i.id}`)}>
-                  <TableCell className="whitespace-normal pl-4">
-                    <Link href={`/factures/${i.id}`} className="num font-medium hover:underline" onClick={(e) => e.stopPropagation()}>
+                  <TableCell className="whitespace-normal">
+                    <Link href={`/factures/${i.id}`} className="num whitespace-nowrap font-medium hover:underline" onClick={(e) => e.stopPropagation()}>
                       {i.number}
                     </Link>
-                    <p className="text-[14px]">{i.snapshot.client}</p>
-                    <p className="text-xs text-muted-foreground">{i.snapshot.propertyName}</p>
+                    <p className="mt-0.5 text-[14px] text-muted-foreground sm:hidden">{i.snapshot.client}</p>
                   </TableCell>
-                  <TableCell className="num hidden md:table-cell">{fmtDate(i.issuedAt)}</TableCell>
-                  <TableCell className="num text-right">{fmtFCFA(f.total)}</TableCell>
-                  <TableCell className={cn("num hidden text-right sm:table-cell", f.balance > 0 && "font-medium")}>{fmtFCFA(f.balance)}</TableCell>
-                  <TableCell className="pr-4 text-right">
+                  <TableCell className="hidden sm:table-cell">{i.snapshot.client}</TableCell>
+                  <TableCell className="hidden lg:table-cell">{i.snapshot.propertyName}</TableCell>
+                  <TableCell className="num text-right text-[16px] sm:text-[17px] font-medium">{fmtFCFA(f.total)}</TableCell>
+                  <TableCell className={cn("num hidden text-right text-[16px] sm:text-[17px] md:table-cell", f.balance === 0 && "text-muted-foreground")}>{fmtFCFA(f.balance)}</TableCell>
+                  <TableCell className="text-right">
                     <div className="flex flex-col items-end gap-1">
-                      <StatusBadge status={f.status} className="max-sm:max-w-[92px] max-sm:whitespace-normal max-sm:text-left" />
+                      <StatusBadge status={f.status} className="max-sm:max-w-[88px] max-sm:whitespace-normal max-sm:text-left max-sm:leading-tight" />
                       {late && <OverdueTag />}
                     </div>
                   </TableCell>

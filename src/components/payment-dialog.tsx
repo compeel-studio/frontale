@@ -5,7 +5,7 @@ import { toast } from "sonner"
 import { AmountInput } from "@/components/amount-input"
 import { Field, NativeSelect } from "@/components/ui-kit"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { fmtDate, isValidISO } from "@/lib/dates"
 import { figuresIndex } from "@/lib/finance"
@@ -81,7 +81,6 @@ function Form({ state, today, fixedId, onDone }: { state: AppState; today: strin
     <form onSubmit={submit} noValidate className="space-y-4">
       <DialogHeader>
         <DialogTitle>Enregistrer un paiement</DialogTitle>
-        <DialogDescription>Plusieurs paiements peuvent être enregistrés pour une même facture (acomptes, solde).</DialogDescription>
       </DialogHeader>
 
       <Field label="Facture" htmlFor="pay-inv" error={show("invoice")}>

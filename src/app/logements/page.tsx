@@ -5,7 +5,7 @@ import { useMemo, useState } from "react"
 import { Building2, CalendarPlus, Pencil, Plus, Search } from "lucide-react"
 import { useApp } from "@/components/app-context"
 import { PropertyFormDialog } from "@/components/property-form"
-import { EmptyState, PageHeader, Pill, Segmented } from "@/components/ui-kit"
+import { EmptyState, PageHeader, Segmented } from "@/components/ui-kit"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { fmtDateLong } from "@/lib/dates"
@@ -44,7 +44,6 @@ export default function LogementsPage() {
     <>
       <PageHeader
         title="Logements"
-        description={`${items.length} logements · ${occupied} occupés · ${items.length - occupied} disponibles aujourd'hui`}
         actions={
           <Button onClick={() => setDialog({ open: true, property: null })}>
             <Plus aria-hidden /> Ajouter un logement
@@ -73,7 +72,6 @@ export default function LogementsPage() {
         <EmptyState
           icon={<Building2 />}
           title={items.length === 0 ? "Aucun logement enregistré" : "Aucun logement ne correspond"}
-          description={items.length === 0 ? "Ajoutez votre premier logement pour pouvoir enregistrer des locations." : "Modifiez le filtre ou la recherche."}
           action={items.length === 0 ? <Button onClick={() => setDialog({ open: true, property: null })}>Ajouter un logement</Button> : undefined}
         />
       ) : (
@@ -82,19 +80,18 @@ export default function LogementsPage() {
             <li key={p.id} className="flex flex-col rounded-xl border bg-card p-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <h2 className="truncate text-[15px] font-medium">{p.name}</h2>
+                  <h2 className="truncate text-[17px] font-medium">{p.name}</h2>
                   <p className="mt-0.5 text-xs text-muted-foreground">
                     {p.ref} · {TYPE_LABEL[p.type]}
                   </p>
                 </div>
-                {a.occupied ? <Pill tone="amber">Occupé</Pill> : <Pill tone="green">Disponible</Pill>}
               </div>
 
-              <p className="num mt-4 text-lg font-medium">
+              <p className="num mt-4 text-[22px] font-medium">
                 {fmtFCFA(p.rate)} <span className="text-sm font-normal text-muted-foreground">/ {UNIT_LABEL[p.unit]}</span>
               </p>
 
-              <p className="mt-2 min-h-10 text-[14px] leading-snug text-muted-foreground">
+              <p className="mt-2 min-h-10 text-[15px] leading-snug text-muted-foreground">
                 {a.occupied ? (
                   <>
                     Occupé par <span className="text-foreground">{a.current!.client}</span> jusqu&apos;au {fmtDateLong(a.current!.end)}.
@@ -105,7 +102,6 @@ export default function LogementsPage() {
                   "Aucune location à venir."
                 )}
               </p>
-              {p.description && <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{p.description}</p>}
 
               <div className="mt-4 flex items-center gap-2 border-t pt-3">
                 <Link href={`/locations/nouvelle?logement=${p.id}`} className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>

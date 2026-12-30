@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useMemo, useState } from "react"
-import { Paperclip, Plus, ReceiptText, Search } from "lucide-react"
+import { Plus, ReceiptText, Search } from "lucide-react"
 import { useApp } from "@/components/app-context"
 import { ExpenseFormDialog } from "@/components/expense-form"
 import { TotalsStrip } from "@/components/totals-strip"
@@ -58,15 +58,7 @@ export default function DepensesPage() {
           </Button>
         }
       />
-      <TotalsStrip
-        billed={totals.engaged}
-        collected={totals.paid}
-        remaining={totals.rest}
-        billedLabel="Montant engagé"
-        collectedLabel="Montant payé"
-        remainingLabel="Reste à payer"
-        dots={["bg-billed", "bg-[#3d6db5]", "bg-due"]}
-      />
+      <TotalsStrip items={[{ label: "Engagé", value: totals.engaged, dot: "bg-billed" }, { label: "Reste à payer", value: totals.rest, dot: "bg-due" }]} />
 
       <div className="mb-4 space-y-3">
         <div className="relative overflow-x-auto pb-1">
@@ -106,7 +98,6 @@ export default function DepensesPage() {
         <EmptyState
           icon={<ReceiptText />}
           title={rows.length === 0 ? "Aucune dépense enregistrée" : "Aucune dépense ne correspond"}
-          description={rows.length === 0 ? "Enregistrez une première dépense pour suivre ce que coûtent vos logements." : "Modifiez les filtres pour élargir la recherche."}
           action={rows.length === 0 ? <Button onClick={() => setOpen(true)}>Enregistrer une dépense</Button> : undefined}
         />
       ) : (
@@ -114,31 +105,29 @@ export default function DepensesPage() {
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
-                <TableHead className="pl-4">Dépense</TableHead>
+                <TableHead>Dépense</TableHead>
+                <TableHead className="hidden lg:table-cell">Logement</TableHead>
                 <TableHead className="hidden md:table-cell">Date</TableHead>
                 <TableHead className="text-right">Montant</TableHead>
                 <TableHead className="hidden text-right sm:table-cell">Reste</TableHead>
-                <TableHead className="pr-4 text-right">Statut</TableHead>
+                <TableHead className="text-right">Statut</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {pg.items.map(({ e, f }) => (
                 <TableRow key={e.id} className="cursor-pointer" onClick={() => router.push(`/depenses/${e.id}`)}>
-                  <TableCell className="whitespace-normal pl-4">
+                  <TableCell className="whitespace-normal">
                     <Link href={`/depenses/${e.id}`} onClick={(ev) => ev.stopPropagation()} className="font-medium hover:underline">
                       {e.label}
                     </Link>
-                    {e.receipt && <Paperclip className="ml-1.5 inline size-3 text-muted-foreground" aria-label="Justificatif joint" />}
-                    <p className="text-xs text-muted-foreground">
-                      {prop.get(e.propertyId)?.name} · {CATEGORY_LABEL[e.category]}
-                    </p>
-                    <p className="num text-xs text-muted-foreground md:hidden">{fmtDate(e.date)}</p>
+                    <p className="mt-0.5 text-[14px] text-muted-foreground lg:hidden">{prop.get(e.propertyId)?.name}</p>
                   </TableCell>
+                  <TableCell className="hidden lg:table-cell">{prop.get(e.propertyId)?.name}</TableCell>
                   <TableCell className="num hidden md:table-cell">{fmtDate(e.date)}</TableCell>
-                  <TableCell className="num text-right">{fmtFCFA(f.total)}</TableCell>
-                  <TableCell className={cn("num hidden text-right sm:table-cell", f.balance > 0 && "font-medium")}>{fmtFCFA(f.balance)}</TableCell>
-                  <TableCell className="pr-4 text-right">
-                    <ExpenseStatusBadge status={f.status} className="max-sm:max-w-[92px] max-sm:whitespace-normal max-sm:text-left" />
+                  <TableCell className="num text-right text-[16px] sm:text-[17px] font-medium">{fmtFCFA(f.total)}</TableCell>
+                  <TableCell className={cn("num hidden text-right text-[16px] sm:text-[17px] sm:table-cell", f.balance === 0 && "text-muted-foreground")}>{fmtFCFA(f.balance)}</TableCell>
+                  <TableCell className="text-right">
+                    <ExpenseStatusBadge status={f.status} className="max-sm:max-w-[88px] max-sm:whitespace-normal max-sm:text-left max-sm:leading-tight" />
                   </TableCell>
                 </TableRow>
               ))}
